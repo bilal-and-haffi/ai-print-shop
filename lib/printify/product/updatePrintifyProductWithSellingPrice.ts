@@ -1,7 +1,5 @@
-import { PRINTIFY_BASE_URL } from "@/app/data/consts";
-import { envServer } from "@/lib/env/server";
+import { printifyFetch, shopPath } from "../client";
 
-// maybe string would be better
 export async function updatePrintifyProductAndVariantWithSellingPrice({
     priceInCents,
     productId,
@@ -17,24 +15,10 @@ export async function updatePrintifyProductAndVariantWithSellingPrice({
         productId,
         variantId,
     });
-    const response = await fetch(
-        `${PRINTIFY_BASE_URL}/v1/shops/${envServer.SHOP_ID}/products/${productId}.json`,
-        {
-            method: "PUT",
-            headers: {
-                "Content-Type": "application/json",
-                Authorization: `Bearer ${envServer.PRINTIFY_API_TOKEN}`,
-            },
-            body: JSON.stringify({
-                variants: [
-                    {
-                        id: variantId,
-                        price: Math.round(priceInCents),
-                    },
-                ],
-            }),
+    await printifyFetch(shopPath(`/products/${productId}.json`), {
+        method: "PUT",
+        body: {
+            variants: [{ id: variantId, price: Math.round(priceInCents) }],
         },
-    );
-    const responseJson = await response.json();
-    console.log({ responseJson });
+    });
 }

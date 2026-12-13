@@ -15,7 +15,7 @@ import {
 import { PageLoadingSpinner } from "../loading/PageLoadingSpinner";
 
 export function CountrySetter() {
-    const [countryCode, setCountryCode] = useState();
+    const [countryCode, setCountryCode] = useState<string>();
     const searchParams = useSearchParams();
     const pathname = usePathname();
     const router = useRouter();

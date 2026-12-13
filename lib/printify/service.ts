@@ -1,4 +1,3 @@
-import { PRINTIFY_BASE_URL } from "@/app/data/consts";
 import { v4 as uuidv4 } from "uuid";
 import {
     AddressTo,
@@ -8,87 +7,56 @@ import {
     PrintifyOrderResponse,
     RetrieveProductResponse,
 } from "@/interfaces/PrintifyTypes";
-import { envServer } from "@/lib/env/server";
+import { printifyFetch, shopPath } from "./client";
 import { Variant } from "@/interfaces/Printify/Variant";
 
 export async function createPrintifyOrderForExistingProduct(
     line_items: LineItemBase[],
     shipping_method: number,
     address_to: AddressTo,
+    external_id: string = uuidv4(),
 ) {
-    const endpoint = `${PRINTIFY_BASE_URL}/v1/shops/${envServer.SHOP_ID}/orders.json`;
     const body: PrintifyOrderExistingProductRequest = {
-        external_id: uuidv4(),
+        external_id,
         line_items,
         shipping_method,
         send_shipping_notification: true,
         address_to,
     };
 
-    const options: RequestInit = {
-        method: "POST",
-        headers: {
-            "Content-Type": "application/json",
-            authorization: `Bearer ${envServer.PRINTIFY_API_TOKEN}`,
-        },
-        body: JSON.stringify(body),
-    };
-    console.log({ endpoint, options });
-    const orderResponse = (await (
-        await fetch(endpoint, options)
-    ).json()) as PrintifyOrderResponse;
+    const orderResponse = await printifyFetch<PrintifyOrderResponse>(
+        shopPath("/orders.json"),
+        { method: "POST", body },
+    );
 
     console.log({ orderId: orderResponse.id });
     return orderResponse;
 }
 
 export async function retrieveAProduct(product_id: string) {
-    const endpoint = `${PRINTIFY_BASE_URL}/v1/shops/${envServer.SHOP_ID}/products/${product_id}.json`;
-    const response = await fetch(endpoint, {
-        headers: {
-            "Content-Type": "application/json",
-            authorization: `Bearer ${envServer.PRINTIFY_API_TOKEN}`,
-        },
-    });
-    const product = (await response.json()) as RetrieveProductResponse;
-
-    return product;
+    return printifyFetch<RetrieveProductResponse>(
+        shopPath(`/products/${product_id}.json`),
+    );
 }
 
 export async function getOrderDetails(orderId: string) {
-    console.log({ orderId });
-
-    const endpoint = `${PRINTIFY_BASE_URL}/v1/shops/${envServer.SHOP_ID}/orders/${orderId}.json`;
-    const response = await fetch(endpoint, {
-        headers: {
-            "Content-Type": "application/json",
-            authorization: `Bearer ${envServer.PRINTIFY_API_TOKEN}`,
-        },
-    });
-    const orderDetails = (await response.json()) as PrintifyOrderResponse;
-    console.log({ orderDetails });
-    return orderDetails;
+    return printifyFetch<PrintifyOrderResponse>(
+        shopPath(`/orders/${orderId}.json`),
+    );
 }
 
 export async function publishPrintifyProduct(product_id: string) {
-    const endpoint = `${PRINTIFY_BASE_URL}/v1/shops/${envServer.SHOP_ID}/products/${product_id}/publish.json`;
-    const body = JSON.stringify({
-        title: true,
-        description: true,
-        images: true,
-        variants: true,
-        tags: true,
-        keyFeatures: true,
-        shipping_template: true,
-    });
-
-    await fetch(endpoint, {
+    await printifyFetch(shopPath(`/products/${product_id}/publish.json`), {
         method: "POST",
-        headers: {
-            "Content-Type": "application/json",
-            authorization: `Bearer ${envServer.PRINTIFY_API_TOKEN}`,
+        body: {
+            title: true,
+            description: true,
+            images: true,
+            variants: true,
+            tags: true,
+            keyFeatures: true,
+            shipping_template: true,
         },
-        body,
     });
 }
 

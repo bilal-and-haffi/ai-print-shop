@@ -85,7 +85,7 @@ export default function RootLayout({
                         height="1"
                         width="1"
                         style={{ display: "none" }}
-                        src={`https://www.facebook.com/tr?id=YOUR_PIXEL_ID&ev=PageView&noscript=1`}
+                        src={`https://www.facebook.com/tr?id=807492701225783&ev=PageView&noscript=1`}
                         alt="Facebook pixel"
                     />
                 </noscript>

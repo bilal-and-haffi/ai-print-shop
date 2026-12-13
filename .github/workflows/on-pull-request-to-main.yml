@@ -5,15 +5,11 @@ on:
 
 env:
     CI: true
-    AI_GIFTS_API_URL: http://localhost:3000
     FREE_CURRENCY_API_KEY: ${{ secrets.FREE_CURRENCY_API_KEY }}
-    OPENAI_API_KEY: foo
-    OPENAI_ORG_ID: foo
     DATABASE_URL: ${{secrets.DATABASE_URL}}
     PRINTIFY_API_TOKEN: ${{secrets.PRINTIFY_API_TOKEN}}
     SHOP_ID: foo
     STRIPE_SECRET_KEY: foo
-    REMOVE_BG_API_KEY: foo
     RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
 
 jobs:

@@ -19,7 +19,6 @@ import {
     DialogTitle,
     DialogTrigger,
 } from "@/components/ui/dialog";
-import { toggleImageBackgroundButtonAction } from "@/actions/toggleImageBackgroundButtonAction";
 import {
     ReadonlyURLSearchParams,
     useParams,
@@ -194,18 +193,7 @@ export function ProductDetails({
                 <DialogHeader>
                     <DialogTitle>Customise</DialogTitle>
                 </DialogHeader>
-                <Button
-                    variant={"secondary"}
-                    onClick={async () => {
-                        await toggleImageBackgroundButtonAction({
-                            currentImageId: printifyImageId,
-                            country,
-                            productType,
-                        });
-                    }}
-                >
-                    Toggle Image Background
-                </Button>
+                {/* "Toggle Image Background" is hidden: the remove.bg API was shut down (Dec 2026). */}
                 <>
                     <Button
                         variant={"secondary"}

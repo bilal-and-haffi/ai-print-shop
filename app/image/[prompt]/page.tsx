@@ -1,16 +1,31 @@
 import { postUrlImageToPrintify } from "@/lib/printify/postImageToPrintify";
+import { postBase64ImageToPrintify } from "@/lib/printify/postBase64ImageToPrintify";
 import { addToImageTable } from "@/db/image";
-import { generateOpenAiImageUrl } from "@/lib/images/openai";
-import { generateStableDiffusionImageUrl } from "@/lib/images/replicate";
+import { generateImageBase64 } from "@/lib/images/generateImage";
 import { CountryCode } from "@/lib/stripe/createCheckoutSession";
 import { addOptionsToPrompt } from "@/lib/addOptionsToPrompt";
-import { redirect, RedirectType } from "next/navigation";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { ChevronLeft, RefreshCw } from "lucide-react";
 import { ImageWithLoadingAndError } from "@/components/ImageWithLoadingAndError";
+import { PrintifyImageResponse } from "@/interfaces/PrintifyTypes";
 
 export const maxDuration = 60;
+
+const TEST_IMAGE_URL =
+    "https://cdn.pixabay.com/photo/2014/06/03/19/38/test-361512_640.jpg";
+
+async function createPrintifyImage(
+    prompt: string,
+    isTestPrompt: boolean,
+): Promise<PrintifyImageResponse> {
+    if (isTestPrompt) {
+        console.log("Test prompt detected. Using test image (saving costs).");
+        return postUrlImageToPrintify(TEST_IMAGE_URL, "testImage.jpg");
+    }
+    const base64 = await generateImageBase64(prompt);
+    return postBase64ImageToPrintify(base64, "generatedImage.png");
+}
 
 export default async function GenerateImagePage(params: {
     params: Promise<{ prompt: string }>;
@@ -26,12 +41,9 @@ export default async function GenerateImagePage(params: {
     console.log({ msg: "Image Page", decodedPrompt, style, location, country });
 
     if (!encodedPrompt) {
-        console.error("Text is required", { params });
-        console.error({ decodedPrompt });
+        console.error("Text is required", { decodedPrompt });
         return <div>Text is required</div>;
     }
-
-    const isTestPrompt = decodedPrompt === "test prompt";
 
     if (!country) {
         console.error({ country, msg: "No country, GenerateImagePage" });
@@ -43,40 +55,47 @@ export default async function GenerateImagePage(params: {
         decodedPrompt,
     });
 
-    let generatedImageUrl: string | undefined;
-
-    if (isTestPrompt) {
-        console.log(
-            "Test prompt detected. Setting imageurl to test image. (Saving costs).",
+    let printifyImage: PrintifyImageResponse;
+    try {
+        printifyImage = await createPrintifyImage(
+            concatenatedPrompt,
+            decodedPrompt === "test prompt",
         );
-        const testImageUrl =
-            "https://cdn.pixabay.com/photo/2014/06/03/19/38/test-361512_640.jpg";
-        generatedImageUrl = testImageUrl;
-    } else {
-        try {
-            generatedImageUrl = await generateOpenAiImageUrl({
-                prompt: concatenatedPrompt,
-                quality: "hd",
-            });
-        } catch (error) {
-            console.error({
-                error,
-                msg: "open ai gen failed so using stable diffusion",
-            });
-            generatedImageUrl =
-                await generateStableDiffusionImageUrl(concatenatedPrompt);
-        }
+    } catch (error) {
+        console.error({ msg: "Image generation failed", error });
+        return (
+            <div className="flex flex-col gap-4">
+                <h1 className="text-xl">
+                    Sorry, we couldn&apos;t create your image.
+                </h1>
+                <p>Please try again in a moment, or try a different prompt.</p>
+                <div className="flex gap-2">
+                    <Link
+                        className="w-full"
+                        href={`/create?country=${country}&prompt=${encodedPrompt}`}
+                    >
+                        <Button className="w-full" variant={"outline"}>
+                            Edit prompt
+                        </Button>
+                    </Link>
+                    <a
+                        className="w-full"
+                        href={`/image/${encodedPrompt}?country=${country}&style=${style ?? ""}&location=${location ?? ""}`}
+                    >
+                        <Button className="w-full">Try again</Button>
+                    </a>
+                </div>
+            </div>
+        );
     }
 
-    const { id: printifyImageId } = await postUrlImageToPrintify(
-        generatedImageUrl,
-        "generatedImage.png",
-    );
+    const { id: printifyImageId, preview_url: printifyImageUrl } =
+        printifyImage;
 
     await addToImageTable({
         prompt: concatenatedPrompt,
-        printifyImageId: printifyImageId,
-        printifyImageUrl: generatedImageUrl,
+        printifyImageId,
+        printifyImageUrl,
     });
 
     return (
@@ -90,7 +109,9 @@ export default async function GenerateImagePage(params: {
                     </Button>
                 </Link>
                 <span>Your image :)</span>
-                <a href={`/image/${encodedPrompt}?country=${country}`}>
+                <a
+                    href={`/image/${encodedPrompt}?country=${country}&style=${style ?? ""}&location=${location ?? ""}`}
+                >
                     <Button
                         data-testid="Generate new image with same prompt button"
                         variant={"outline"}
@@ -101,7 +122,7 @@ export default async function GenerateImagePage(params: {
             </div>
             <div>
                 <ImageWithLoadingAndError
-                    src={generatedImageUrl}
+                    src={printifyImageUrl}
                     width={500}
                     height={500}
                 />

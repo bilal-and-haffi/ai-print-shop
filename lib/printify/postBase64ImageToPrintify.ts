@@ -1,34 +1,17 @@
-import { PRINTIFY_BASE_URL } from "@/app/data/consts";
 import { PrintifyImageResponse } from "@/interfaces/PrintifyTypes";
-import { envServer } from "../env/server";
+import { printifyFetch } from "./client";
 
 export async function postBase64ImageToPrintify(
     base64ImageContents: string,
     fileName: string,
 ): Promise<PrintifyImageResponse> {
-    try {
-        const imageRequest = {
-            file_name: fileName,
-            contents: base64ImageContents,
-        };
-        const imageRequestString = JSON.stringify(imageRequest);
-        console.log({ imageRequestString });
-        const endpoint = `${PRINTIFY_BASE_URL}/v1/uploads/images.json`;
-
-        const imageResponse = await fetch(endpoint, {
+    const imageData = await printifyFetch<PrintifyImageResponse>(
+        "/v1/uploads/images.json",
+        {
             method: "POST",
-            headers: {
-                "Content-Type": "application/json",
-                authorization: `Bearer ${envServer.PRINTIFY_API_TOKEN}`,
-            },
-            body: imageRequestString,
-        });
-
-        const imageData: PrintifyImageResponse = await imageResponse.json();
-
-        return imageData;
-    } catch (error) {
-        console.error("Error posting image to Printify", error);
-        throw new Error("Error posting image to Printify");
-    }
+            body: { file_name: fileName, contents: base64ImageContents },
+        },
+    );
+    console.log({ msg: "Uploaded image to Printify", id: imageData.id });
+    return imageData;
 }

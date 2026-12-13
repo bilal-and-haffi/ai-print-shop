@@ -26,7 +26,7 @@ export function ExampleCard({
     imageAlt: string;
     printifyImageId: string;
 }) {
-    const [countryCode, setCountryCode] = useState();
+    const [countryCode, setCountryCode] = useState<string>();
 
     useEffect(() => {
         const fetchAndSetCountryCode = async () => {

@@ -4,10 +4,6 @@ const nextConfig = {
         remotePatterns: [
             {
                 protocol: "https",
-                hostname: "oaidalleapiprodscus.blob.core.windows.net",
-            },
-            {
-                protocol: "https",
                 hostname: "images-api.printify.com",
             },
             {

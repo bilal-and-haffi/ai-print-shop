@@ -1,6 +1,5 @@
-import { PRINTIFY_BASE_URL } from "@/app/data/consts";
 import { PrintifyProductRequest } from "@/interfaces/PrintifyTypes";
-import { envServer } from "../../env/server";
+import { printifyFetch, shopPath } from "../client";
 import { getPromptFromImageIdOrRemovedBackgroundImageId } from "@/db/image";
 import { fetchProductVariants } from "../fetchProductVariants";
 
@@ -59,22 +58,10 @@ export async function createPrintifyProduct({
             price: 1, // Updated later in success webhook to the actual selling price which is dynamically
         })),
     };
-    console.log({ productRequest });
-    const productRequestString = JSON.stringify(productRequest);
-
-    const productResponse: any = await fetch(
-        `${PRINTIFY_BASE_URL}/v1/shops/${envServer.SHOP_ID}/products.json`,
-        {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json",
-                Authorization: `Bearer ${envServer.PRINTIFY_API_TOKEN}`,
-            },
-            body: productRequestString,
-        },
-    );
-    console.log({ productResponse });
-    const productData = await productResponse.json();
-    console.log({ productData });
+    const productData = await printifyFetch<any>(shopPath("/products.json"), {
+        method: "POST",
+        body: productRequest,
+    });
+    console.log({ msg: "Created Printify product", id: productData.id });
     return productData;
 }

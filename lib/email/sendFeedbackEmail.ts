@@ -4,7 +4,7 @@ import { Resend } from "resend";
 import { z } from "zod";
 import { envServer } from "../env/server";
 
-const resend = new Resend(process.env.RESEND_API_KEY);
+const resend = new Resend(envServer.RESEND_API_KEY);
 
 const sendFeebackEmailToBilalSchema = z.object({
     emailAddress: z.string().optional(),
@@ -27,34 +27,25 @@ export async function sendFeedbackEmail({
         return;
     }
 
-    try {
-        sendFeebackEmailToBilalSchema.parse({
-            emailAddress,
-            body,
-        });
+    sendFeebackEmailToBilalSchema.parse({
+        emailAddress,
+        body,
+    });
 
-        console.log({
-            msg: "sendFeedbackEmail",
-            emailAddress,
-            body,
-        });
-        const { data, error } = await resend.emails.send({
-            from: "AI Print Shop <no-reply@ai-print-shop.com>",
-            to: "feedback@ai-print-shop.com",
-            subject: "Feedback",
-            text: body,
-            reply_to: emailAddress,
-        });
-        console.log({ data, error });
-
-        if (!data || !data.id) {
-            console.error("Missing data");
-            throw new Error("Missing data");
-        }
-
-        return data.id;
-    } catch (error) {
-        console.error({ error });
-        throw error;
+    const { data, error } = await resend.emails.send({
+        from: "AI Print Shop <no-reply@ai-print-shop.com>",
+        to: envServer.FEEDBACK_EMAIL_TO,
+        subject: "Feedback",
+        text: body,
+        reply_to: emailAddress || undefined,
+    });
+    if (error || !data?.id) {
+        console.error({ msg: "Resend failed to send feedback", error });
+        throw new Error(
+            `Failed to send feedback email: ${error?.name ?? "unknown"} - ${error?.message ?? "no id returned"}`,
+        );
     }
+    console.log({ msg: "Feedback email sent", id: data.id });
+
+    return data.id;
 }

@@ -1,6 +1,5 @@
 "use client";
 import { ChangeEvent, useState, useRef, useEffect } from "react";
-import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Form } from "@/components/ui/form";
@@ -86,10 +85,11 @@ export function ImageGenerationForm({
     ];
 
     const textAreaRef = useRef<HTMLTextAreaElement>(null);
-    const router = useRouter();
 
     const continueToNextStep = () => {
-        router.push(
+        // A full navigation, not router.push: after a server action, router.push
+        // fetched the /image page twice, generating (and paying for) two images.
+        window.location.assign(
             `/image/${encodeURIComponent(promptValue)}?style=${encodeURIComponent(style)}&location=${encodeURIComponent(location)}&country=${country}`,
         );
     };

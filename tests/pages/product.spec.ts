@@ -1,6 +1,12 @@
 import { test, expect } from "@playwright/test";
+import {
+    continueFromImagePage,
+    isPrintifyAuthorised,
+    PRINTIFY_SKIP_REASON,
+} from "../helpers/imageFlow";
 
 test.beforeEach(async ({ page }) => {
+    test.skip(!(await isPrintifyAuthorised()), PRINTIFY_SKIP_REASON);
     await page.goto("/");
     await page.getByRole("button", { name: "Get started" }).click();
     await page.getByPlaceholder("Example: An astronaut playing").click();
@@ -9,8 +15,7 @@ test.beforeEach(async ({ page }) => {
         .fill("test prompt");
     await page.getByTestId("Generate Image Button").click();
     await page.getByTestId("Continue Button").click();
-    await page.waitForURL(/image/);
-    await page.getByRole("button", { name: "Continue" }).click();
+    await continueFromImagePage(page);
 });
 
 test.describe("product page", () => {

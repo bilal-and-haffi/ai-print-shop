@@ -1,14 +1,18 @@
 import { getEnabledProductsForCountry } from "@/lib/printify/productsData";
 import { CountryCode } from "@/lib/stripe/createCheckoutSession";
 import { test, expect, Page } from "@playwright/test";
+import {
+    continueFromImagePage,
+    isPrintifyAuthorised,
+    mockCountry,
+    PRINTIFY_SKIP_REASON,
+} from "./helpers/imageFlow";
 
 test.describe("happy path GB", () => {
     const countryCode = "GB";
     test.beforeEach(async ({ page }) => {
-        await page.route("https://ipapi.co/json/", async (route) => {
-            const json = { country: countryCode };
-            await route.fulfill({ json });
-        }); // mock because CI on github runs in US and the link delivery address is in uk so it fails
+        test.skip(!(await isPrintifyAuthorised()), PRINTIFY_SKIP_REASON);
+        await mockCountry(page, countryCode);
         await page.goto("/");
         await page.getByRole("button", { name: "Get started" }).click();
         await page.getByPlaceholder("Example: An astronaut playing").click();
@@ -17,8 +21,7 @@ test.describe("happy path GB", () => {
             .fill("test prompt");
         await page.getByTestId("Generate Image Button").click();
         await page.getByTestId("Continue Button").click();
-        await page.waitForURL(/image/);
-        await page.getByRole("button", { name: "Continue" }).click();
+        await continueFromImagePage(page);
     });
 
     for (const product of getEnabledProductsForCountry("GB")) {
@@ -41,10 +44,8 @@ test.describe("happy path GB", () => {
 test.describe("happy path us", () => {
     const countryCode = "US";
     test.beforeEach(async ({ page }) => {
-        await page.route("https://ipapi.co/json/", async (route) => {
-            const json = { country: countryCode };
-            await route.fulfill({ json });
-        });
+        test.skip(!(await isPrintifyAuthorised()), PRINTIFY_SKIP_REASON);
+        await mockCountry(page, countryCode);
 
         await page.goto("/");
         await page.getByRole("button", { name: "Get started" }).click();
@@ -54,8 +55,7 @@ test.describe("happy path us", () => {
             .fill("test prompt");
         await page.getByTestId("Generate Image Button").click();
         await page.getByTestId("Continue Button").click();
-        await page.waitForURL(/image/);
-        await page.getByRole("button", { name: "Continue" }).click();
+        await continueFromImagePage(page);
     });
 
     for (const product of getEnabledProductsForCountry("US")) {

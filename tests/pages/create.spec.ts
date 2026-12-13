@@ -1,4 +1,9 @@
 import { test, expect } from "@playwright/test";
+import {
+    continueFromImagePage,
+    isPrintifyAuthorised,
+    PRINTIFY_SKIP_REASON,
+} from "../helpers/imageFlow";
 
 test.beforeEach(async ({ page }) => {
     await page.goto("/");
@@ -7,6 +12,7 @@ test.beforeEach(async ({ page }) => {
 
 test.describe("Additional Options", () => {
     test.beforeEach(async ({ page }) => {
+        test.skip(!(await isPrintifyAuthorised()), PRINTIFY_SKIP_REASON);
         await page.getByPlaceholder("Example: An astronaut playing").click();
         await page
             .getByPlaceholder("Example: An astronaut playing")
@@ -25,8 +31,7 @@ test.describe("Additional Options", () => {
         await page.getByLabel("Location: None").click();
         await page.getByTestId("Continue Button").click();
         await page.getByTestId("Continue Button").click();
-        await page.waitForURL(/image/);
-        await page.getByRole("button", { name: "Continue" }).click();
+        await continueFromImagePage(page);
         await page.waitForURL(/product/);
         await expect(
             page.getByRole("button", { name: "Buy now" }),
@@ -46,8 +51,7 @@ test.describe("Additional Options", () => {
         await page.getByLabel("Location: None").click();
         await page.getByTestId("Continue Button").click();
         await page.getByTestId("Continue Button").click();
-        await page.waitForURL(/image/);
-        await page.getByRole("button", { name: "Continue" }).click();
+        await continueFromImagePage(page);
         await page.waitForURL(/product/);
         await expect(
             page.getByRole("button", { name: "Buy now" }),
@@ -71,7 +75,7 @@ test("User can randomise their prompt", async ({ page }) => {
 test("User gets an alert if their prompt contains anything explicit", async ({
     page,
 }) => {
-    await page.goto("http://localhost:3000/create");
+    await page.goto("/create");
     await page.getByPlaceholder("Example: An astronaut playing").click();
     await page
         .getByPlaceholder("Example: An astronaut playing")
@@ -86,7 +90,7 @@ test("User gets an alert if their prompt contains anything explicit", async ({
 test("User gets an alert if their prompt contains anything copyrighted", async ({
     page,
 }) => {
-    await page.goto("http://localhost:3000/create");
+    await page.goto("/create");
     await page.getByPlaceholder("Example: An astronaut playing").click();
     await page
         .getByPlaceholder("Example: An astronaut playing")

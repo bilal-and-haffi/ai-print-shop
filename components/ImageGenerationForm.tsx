@@ -20,7 +20,8 @@ import {
     DialogTrigger,
 } from "@/components/ui/dialog";
 import { sample } from "lodash";
-import { checkPromptForIssues } from "@/lib/openai/copyrightCheck";
+import { checkPromptForIssues } from "@/lib/ai/copyrightCheck";
+import { Loader2 } from "lucide-react";
 
 const styleOptions = [
     "None",
@@ -63,6 +64,8 @@ export function ImageGenerationForm({
     const [showConfirmationDialog, setShowConfirmationDialog] =
         useState<boolean>(false);
     const [alertReason, setAlertReason] = useState<string>("");
+    const [isChecking, setIsChecking] = useState<boolean>(false);
+    const [errorMessage, setErrorMessage] = useState<string>("");
 
     const [style, setStyle] = useState<string>(styleOptions[0]);
     const [location, setLocation] = useState<string>(locationOptions[0]);
@@ -87,22 +90,34 @@ export function ImageGenerationForm({
 
     const continueToNextStep = () => {
         router.push(
-            `/image/${promptValue}?&style=${style}&location=${location}&country=${country}`,
+            `/image/${encodeURIComponent(promptValue)}?style=${encodeURIComponent(style)}&location=${encodeURIComponent(location)}&country=${country}`,
         );
     };
 
     const generateImage = async () => {
-        if (promptValue.trim() === "") return;
+        if (promptValue.trim() === "" || isChecking) return;
 
-        const response = await checkPromptForIssues(promptValue);
+        setErrorMessage("");
+        setIsChecking(true);
+        try {
+            const response = await checkPromptForIssues(promptValue);
 
-        if (response === "NO") {
-            continueToNextStep();
-        } else {
-            // response = "YES,8 - Reasoning...."
-            const parsedReason = response.split("- ")[1];
-            setAlertReason(parsedReason);
-            setShowConfirmationDialog(true);
+            if (response === "NO") {
+                continueToNextStep();
+            } else {
+                // response = "YES, 8 - Reasoning...."
+                const parsedReason =
+                    response.split("- ").slice(1).join("- ") || response;
+                setAlertReason(parsedReason);
+                setShowConfirmationDialog(true);
+                setIsChecking(false);
+            }
+        } catch (error) {
+            console.error({ msg: "Prompt check failed", error });
+            setErrorMessage(
+                "Something went wrong checking your prompt. Please try again.",
+            );
+            setIsChecking(false);
         }
     };
 
@@ -179,10 +194,22 @@ export function ImageGenerationForm({
                         className="w-full"
                         onClick={generateImage}
                         data-testid="Continue Button"
-                        disabled={!promptValue}
+                        disabled={!promptValue || isChecking}
                     >
-                        Continue
+                        {isChecking ? (
+                            <>
+                                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                Checking prompt...
+                            </>
+                        ) : (
+                            "Continue"
+                        )}
                     </Button>
+                    {errorMessage && (
+                        <p role="alert" className="text-sm text-red-500">
+                            {errorMessage}
+                        </p>
+                    )}
                 </DialogContent>
             </Dialog>
 

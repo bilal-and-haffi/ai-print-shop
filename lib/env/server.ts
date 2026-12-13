@@ -1,21 +1,20 @@
 import { z } from "zod";
 import { config as dotEnvConfig } from "dotenv";
 
-console.log(process.env.CI);
-
 dotEnvConfig({
     path: process.env.CI ? "./.env.ci" : "./.env.local",
 });
 
 const envSchema = z.object({
-    AI_GIFTS_API_URL: z.string().url(),
     DATABASE_URL: z.string(),
     FREE_CURRENCY_API_KEY: z.string(),
-    OPENAI_API_KEY: z.string(),
-    OPENAI_ORG_ID: z.string(),
     PRINTIFY_API_TOKEN: z.string(),
     SHOP_ID: z.string(),
     STRIPE_SECRET_KEY: z.string(),
+    // Signing secret of the payment_intent.succeeded webhook endpoint (whsec_...).
+    STRIPE_WEBHOOK_SECRET: z.string().optional(),
+    // Where /support feedback is delivered.
+    FEEDBACK_EMAIL_TO: z.string().email().default("feedback@ai-print-shop.com"),
     CI: z.string().optional(),
     VERCEL_ENV: z
         .union([
@@ -25,7 +24,6 @@ const envSchema = z.object({
             z.literal("production"),
         ])
         .default("development"),
-    REMOVE_BG_API_KEY: z.string(),
     RESEND_API_KEY: z.string().default("foo"),
 });
 

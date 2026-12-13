@@ -41,7 +41,18 @@ export default function SupportPage() {
     async function onSubmit(values: z.infer<typeof formSchema>) {
         const { email, message } = values;
 
-        await sendFeedbackEmail({ emailAddress: email, body: message });
+        try {
+            await sendFeedbackEmail({ emailAddress: email, body: message });
+        } catch (error) {
+            console.error({ error });
+            toast({
+                title: "Sorry, we couldn't send your feedback",
+                description:
+                    "Please try again, or email customer-service@ai-print-shop.com.",
+                variant: "destructive",
+            });
+            return;
+        }
 
         toast({
             title: "Feedback sent :)",

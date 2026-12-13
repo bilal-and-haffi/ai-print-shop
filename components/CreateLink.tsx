@@ -6,7 +6,7 @@ import { getCountryFromIpAddress } from "@/lib/country/getCountryFromIpAddress";
 import { useState, useEffect } from "react";
 
 export function CreateLink() {
-    const [countryCode, setCountryCode] = useState();
+    const [countryCode, setCountryCode] = useState<string>();
 
     useEffect(() => {
         const fetchAndSetCountryCode = async () => {

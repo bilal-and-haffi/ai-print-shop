@@ -5,7 +5,9 @@ import { sendAnExistingOrderToProduction } from "./sendAnExistingOrderToProducti
 describe("sendAnExistingOrderToProduction", () => {
     global.fetch = jest.fn(() =>
         Promise.resolve({
-            json: () => Promise.resolve({}),
+            ok: true,
+            status: 200,
+            text: () => Promise.resolve("{}"),
         }),
     ) as jest.Mock;
 

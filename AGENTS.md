@@ -1,0 +1,37 @@
+# AGENTS.md
+
+**AI Print Shop** (https://www.ai-print-shop.com): describe a design, AI generates it, mock it up on a product, pay with Stripe, Printify prints and ships. Built with Haffi. README.md is the public overview; this file is for agents. Keep it current: when a change makes anything here wrong, update it in the same commit.
+
+Next.js 15, React, TypeScript, Tailwind, Vercel AI SDK + AI Gateway (Gemini), Printify, Stripe, Resend, Vercel Postgres (Drizzle), Jest, Playwright.
+
+## Where things live
+
+- `app/`: pages and API routes (`app/api/webhooks/pi_success` is the Stripe webhook, the only path that sends an order to Printify).
+- `lib/`: pricing (profit check per variant), currency, AI prompt screening and image models, Printify and Stripe clients, email.
+- `db/`: Drizzle schema and config. `tickets/`: open issues, one file each. `docs/`: diagrams and API notes.
+
+## Commands
+
+```bash
+npm run setup        # install, pull env vars from Vercel, push the DB schema
+npm run dev          # Next dev server + Stripe webhook forwarding
+npm run lint:check
+npm run fmt:check    # Prettier
+npm test             # Jest
+npm run build
+npm run e2e:headless # Playwright
+```
+
+CI (`.github/workflows/`) runs lint, Prettier, build, Jest and Playwright on PRs to `main`. Run lint, fmt, test and build before committing.
+
+## Working with the owner
+
+Applies to any agent (Claude Code, Antigravity, others). The owner works from a phone.
+
+- **Questions:** multiple choice, up to 4 per round, more rounds if needed. "Grill me" always means grill, even on a plain question: answer it first, then ask.
+- **Make vs discuss:** "make / change X" means build it and ship it. If we're only discussing an idea, show mockups before building.
+- **Vague feedback** ("I don't like this screen"): screenshot the current screen first, then ask with options.
+- **Parallel sessions** may touch the same files: before merging, pull `main`, resolve conflicts and rerun the checks without asking.
+- **New chat** for each unrelated feature or when context is large: save a handoff prompt in `docs/` and give it in one line.
+- **Finished work** ends with: the live or preview link, one phone-sized screenshot of what changed (if visual), 1-3 bullets on what changed from the user's view, 1-2 follow-up ideas, and the rough session cost if the tool can tell.
+- Short answers, no em dashes, no ASCII diagrams. Never spoil films, TV or sport. Setup steps for the owner: numbered, a direct link for every step, only the ones an agent can't do.

@@ -15,6 +15,7 @@ import {
     DisplayName,
     getEnabledProductsForCountry,
 } from "@/lib/printify/productsData";
+import { buildProductHref } from "@/lib/printify/defaultProductOptions";
 import { RegenerateImageButton } from "@/components/RegenerateImageButton";
 
 export const ProductSwitcher = ({ prompt }: { prompt: string }) => {
@@ -39,15 +40,13 @@ export const ProductSwitcher = ({ prompt }: { prompt: string }) => {
     const products = getEnabledProductsForCountry(countryCode);
 
     const onValueChange = (value: DisplayName) => {
-        const nextSearchParams = new URLSearchParams();
-        nextSearchParams.append("country", countryCode);
-        nextSearchParams.append("imageId", imageId);
-        appendDefaultOptionsForProductToSearchParams({
-            productType: value,
-            searchParams: nextSearchParams,
-        });
-        const routeToPush = `/product/${value}?${nextSearchParams.toString()}`;
-        router.push(routeToPush);
+        router.push(
+            buildProductHref({
+                productType: value,
+                country: countryCode,
+                imageId,
+            }),
+        );
     };
 
     return (
@@ -88,41 +87,3 @@ export const ProductSwitcher = ({ prompt }: { prompt: string }) => {
         </div>
     );
 };
-
-function appendDefaultOptionsForProductToSearchParams({
-    productType,
-    searchParams,
-}: {
-    productType: DisplayName;
-    searchParams: URLSearchParams;
-}) {
-    switch (productType) {
-        case "Mug":
-            searchParams.append("size", "11oz");
-            searchParams.append("color", "Black");
-            return;
-        case "Baseball Tee":
-            searchParams.append("size", "L");
-            searchParams.append("color", "Black/ White");
-            return;
-        case "Canvas":
-            searchParams.append("size", '6" x 6"');
-            searchParams.append("depth", "0.75''");
-            return;
-        case "Phone Case":
-            searchParams.append("size", "iPhone 15");
-            searchParams.append("surface", "Matte");
-            return;
-        case "Poster":
-            searchParams.append("size", "10″ x 8″ (Horizontal)");
-            searchParams.append("paper", "Matte");
-            return;
-        case "T Shirt":
-        case "Hoodie":
-        case "Sweatshirt":
-            searchParams.append("size", "L");
-            searchParams.append("color", "Black");
-        default:
-            return;
-    }
-}

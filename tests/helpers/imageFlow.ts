@@ -34,8 +34,30 @@ export function isPrintifyAuthorised(): Promise<boolean> {
 export const PRINTIFY_SKIP_REASON =
     "Printify rejected PRINTIFY_API_TOKEN, see tickets/001-printify-token-in-vercel.md";
 
-/** Pretend the visitor is in the given country (the app asks /api/country). */
+/** Pretend the visitor is in the given country (SSR header + /api/country). */
 export async function mockCountry(page: Page, country: string) {
+    await page.route("**/*", (route) => {
+        const url = route.request().url();
+        try {
+            const { hostname } = new URL(url);
+            if (
+                hostname === "127.0.0.1" ||
+                hostname === "localhost" ||
+                hostname.endsWith("ai-print-shop.com") ||
+                hostname.endsWith(".vercel.app")
+            ) {
+                return route.continue({
+                    headers: {
+                        ...route.request().headers(),
+                        "x-vercel-ip-country": country,
+                    },
+                });
+            }
+        } catch {
+            // ignore non-HTTP URLs
+        }
+        return route.continue();
+    });
     await page.route("**/api/country", (route) =>
         route.fulfill({ json: { country } }),
     );

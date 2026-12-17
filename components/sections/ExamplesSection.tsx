@@ -1,11 +1,13 @@
+import { DisplayName } from "@/lib/printify/productsData";
 import { ExampleCard } from "../ExamplesCard";
 
-export function ExamplesSection() {
+export function ExamplesSection({ country }: { country: string }) {
     return (
         <div className="flex flex-col gap-8 2xl:flex-row">
             {examples.map(
                 ({
                     productType,
+                    targetProductType,
                     prompt,
                     imageSrc,
                     imageAlt,
@@ -13,6 +15,8 @@ export function ExamplesSection() {
                 }) => (
                     <ExampleCard
                         productType={productType}
+                        targetProductType={targetProductType}
+                        country={country}
                         prompt={prompt}
                         imageSrc={imageSrc}
                         imageAlt={imageAlt}
@@ -27,6 +31,7 @@ export function ExamplesSection() {
 
 export const examples: {
     productType: string;
+    targetProductType: DisplayName;
     prompt: string;
     imageSrc: string;
     imageAlt: string;
@@ -34,6 +39,7 @@ export const examples: {
 }[] = [
     {
         productType: "T Shirts",
+        targetProductType: "T Shirt",
         prompt: "A ninja making lemonade outdoors, in the style of anime.",
         imageSrc:
             "/in-this-style-anime-in-this-location-outdoors-a-ninja-making-lemonade.jpg",
@@ -43,6 +49,7 @@ export const examples: {
     },
     {
         productType: "Hoodies",
+        targetProductType: "Hoodie",
         prompt: "An astronaut playing on an old arcade game in space",
         imageSrc: "/astronaut-playing-arcade-hoodie.jpeg",
         imageAlt:
@@ -51,6 +58,7 @@ export const examples: {
     },
     {
         productType: "Mugs",
+        targetProductType: "Mug",
         prompt: "A child playing with fire in space in the style of photograph.",
         imageSrc:
             "/in-this-style-photograph-in-this-location-space-a-child-playing-with-fire-on-a-white-background-2.jpg",
@@ -60,6 +68,7 @@ export const examples: {
     },
     {
         productType: "Many colours and sizes",
+        targetProductType: "T Shirt",
         prompt: "A person with a hoodie on programming on a laptop in pixel art.",
         imageSrc:
             "/in-this-style-pixel-art-in-this-location-indoors-a-person-coding-on-his-laptop-with-his-hoodie-up.jpg",

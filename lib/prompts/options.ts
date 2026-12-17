@@ -9,7 +9,7 @@ export const styleOptions = [
 
 export const locationOptions = [
     "None",
-    "Dessert",
+    "Desert",
     "Indoors",
     "Mars",
     "Outdoors",

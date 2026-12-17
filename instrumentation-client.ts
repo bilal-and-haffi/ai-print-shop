@@ -6,5 +6,6 @@ initBotId({
         { path: "/checkout", method: "POST" },
         { path: "/api/save-for-later", method: "POST" },
         { path: "/api/feedback", method: "POST" },
+        { path: "/api/products/placement", method: "PUT" },
     ],
 });

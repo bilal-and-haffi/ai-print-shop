@@ -1,12 +1,19 @@
-import { PrintifyProductRequest } from "@/interfaces/PrintifyTypes";
+import {
+    PrintifyProductRequest,
+    RetrieveProductResponse,
+} from "@/interfaces/PrintifyTypes";
+import { Variant } from "@/interfaces/Printify/Variant";
 import { printifyFetch, shopPath } from "../client";
 import { getPromptFromImageIdOrRemovedBackgroundImageId } from "@/db/image";
 import { fetchProductVariants } from "../fetchProductVariants";
+import { selectProductVariants } from "../selectVariants";
 
 export async function createPrintifyProduct({
     printifyImageId,
     printProviderId,
     blueprintId,
+    catalogVariants,
+    prompt,
     position = "front",
     scale,
     x,
@@ -15,26 +22,28 @@ export async function createPrintifyProduct({
     printifyImageId: string;
     printProviderId: number;
     blueprintId: number;
-    position?: "front" | "back";
+    catalogVariants?: Variant[];
+    prompt?: string;
+    position?: string;
     scale: number; // between 0 and 1
     x: number;
     y: number;
-}) {
-    const variants = await fetchProductVariants(blueprintId, printProviderId);
-    const variantIds = variants.map((variant) => variant.id);
-    const variantIdsLength = variantIds.length;
-    console.log({ variantIdsLength });
-    const MAX_NUMBER_OF_VARIANTS = 100;
-    const slicedVariantIds = variantIds.slice(0, MAX_NUMBER_OF_VARIANTS); // FIXME: I seem buggy
-    const prompt =
-        await getPromptFromImageIdOrRemovedBackgroundImageId(printifyImageId);
+}): Promise<RetrieveProductResponse> {
+    const variants =
+        catalogVariants ??
+        (await fetchProductVariants(blueprintId, printProviderId));
+    const selectedVariants = selectProductVariants(variants);
+    const variantIds = selectedVariants.map((variant) => variant.id);
+    const resolvedPrompt =
+        prompt ??
+        (await getPromptFromImageIdOrRemovedBackgroundImageId(printifyImageId));
 
     const productRequest: PrintifyProductRequest = {
         blueprint_id: blueprintId,
         description: "",
         print_areas: [
             {
-                variant_ids: slicedVariantIds,
+                variant_ids: variantIds,
                 placeholders: [
                     {
                         position,
@@ -52,16 +61,19 @@ export async function createPrintifyProduct({
             },
         ],
         print_provider_id: printProviderId,
-        title: prompt,
-        variants: slicedVariantIds.map((variantId) => ({
+        title: resolvedPrompt,
+        variants: variantIds.map((variantId) => ({
             id: variantId,
-            price: 1, // Updated later in success webhook to the actual selling price which is dynamically
+            price: 1, // Updated later in success webhook to the actual selling price
         })),
     };
-    const productData = await printifyFetch<any>(shopPath("/products.json"), {
-        method: "POST",
-        body: productRequest,
-    });
+    const productData = await printifyFetch<RetrieveProductResponse>(
+        shopPath("/products.json"),
+        {
+            method: "POST",
+            body: productRequest,
+        },
+    );
     console.log({ msg: "Created Printify product", id: productData.id });
     return productData;
 }

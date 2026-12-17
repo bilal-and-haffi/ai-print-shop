@@ -1,4 +1,3 @@
-"use client";
 import Link from "next/link";
 import { Button } from "./ui/button";
 import {
@@ -10,31 +9,26 @@ import {
     CardFooter,
 } from "./ui/card";
 import Image from "next/image";
-import { getCountryFromIpAddress } from "@/lib/country/getCountryFromIpAddress";
-import { useEffect, useState } from "react";
+import { DisplayName } from "@/lib/printify/productsData";
+import { buildProductHref } from "@/lib/printify/defaultProductOptions";
 
 export function ExampleCard({
     productType,
+    targetProductType,
+    country,
     prompt,
     imageSrc,
     imageAlt,
     printifyImageId,
 }: {
     productType: string;
+    targetProductType: DisplayName;
+    country: string;
     prompt: string;
     imageSrc: string;
     imageAlt: string;
     printifyImageId: string;
 }) {
-    const [countryCode, setCountryCode] = useState<string>();
-
-    useEffect(() => {
-        const fetchAndSetCountryCode = async () => {
-            const country = await getCountryFromIpAddress();
-            setCountryCode(country);
-        };
-        fetchAndSetCountryCode();
-    }, []);
     return (
         <Card>
             <CardHeader>
@@ -53,13 +47,13 @@ export function ExampleCard({
             <CardFooter>
                 <Link
                     className="w-full"
-                    href={`/product/T%20Shirt?country=${countryCode}&imageId=${printifyImageId}&size=L&color=Black`}
+                    href={buildProductHref({
+                        productType: targetProductType,
+                        country,
+                        imageId: printifyImageId,
+                    })}
                 >
-                    <Button
-                        className="w-full"
-                        variant={"secondary"}
-                        disabled={!countryCode}
-                    >
+                    <Button className="w-full" variant={"secondary"}>
                         Browse products with this image
                     </Button>
                 </Link>

@@ -9,5 +9,6 @@ export async function getShippingData({
 }) {
     return printifyFetch<any>(
         `/v1/catalog/blueprints/${blueprint_id}/print_providers/${print_provider_id}/shipping.json`,
+        { revalidate: 60 * 60 * 6 },
     );
 }

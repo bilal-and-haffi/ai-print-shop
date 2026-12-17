@@ -12,6 +12,7 @@ export async function fetchProductVariants(
     });
     const { variants } = await printifyFetch<{ variants: Variant[] }>(
         `/v1/catalog/blueprints/${blueprintId}/print_providers/${printProviderId}/variants.json`,
+        { revalidate: 60 * 60 * 6 },
     );
     if (!Array.isArray(variants)) {
         throw new Error(

@@ -21,9 +21,18 @@ export class PrintifyApiError extends Error {
  */
 export async function printifyFetch<T>(
     path: string,
-    init: { method?: "GET" | "POST" | "PUT" | "DELETE"; body?: unknown } = {},
+    init: {
+        method?: "GET" | "POST" | "PUT" | "DELETE";
+        body?: unknown;
+        revalidate?: number;
+    } = {},
 ): Promise<T> {
     const method = init.method ?? "GET";
+    const useRevalidate =
+        method === "GET" &&
+        typeof init.revalidate === "number" &&
+        !envServer.CI;
+
     const response = await fetch(`${PRINTIFY_BASE_URL}${path}`, {
         method,
         headers: {
@@ -31,7 +40,9 @@ export async function printifyFetch<T>(
             Authorization: `Bearer ${envServer.PRINTIFY_API_TOKEN}`,
         },
         body: init.body === undefined ? undefined : JSON.stringify(init.body),
-        cache: "no-store",
+        ...(useRevalidate
+            ? { next: { revalidate: init.revalidate } }
+            : { cache: "no-store" }),
     });
 
     const text = await response.text();

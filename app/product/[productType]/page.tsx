@@ -10,15 +10,31 @@ import {
 import { getGBPToUSDRate } from "@/lib/currency/getGBPToUSDRate";
 import { computeSellingPriceFromInputs } from "@/lib/pricing/calculateVariantPrice";
 import { fetchProductVariants } from "@/lib/printify/fetchProductVariants";
-import { createPrintifyProduct } from "@/lib/printify/product/createPrintifyProduct";
+import { getOrCreatePrintifyProduct } from "@/lib/printify/product/getOrCreatePrintifyProduct";
 import {
     DisplayName,
     getEnabledProductsForCountry,
 } from "@/lib/printify/productsData";
+import {
+    getAvailablePositions,
+    resolveValidPosition,
+} from "@/lib/printify/selectVariants";
 import { getShippingCostInCents } from "@/lib/printify/shipping/getShippingCostsInCents";
 import { CountryCode } from "@/lib/stripe/createCheckoutSession";
 
 export type Position = "front" | "back";
+
+function parsePlacementNumber(
+    raw: string | undefined,
+    fallback: number,
+): number {
+    if (raw === undefined) return fallback;
+    const parsed = Number(raw);
+    if (!Number.isFinite(parsed)) return fallback;
+    const clamped = Math.min(1, Math.max(0.1, parsed));
+    return Math.round(clamped * 10) / 10;
+}
+
 export default async function ProductTypePage({
     params,
     searchParams,
@@ -28,18 +44,18 @@ export default async function ProductTypePage({
         imageId: string;
         country: CountryCode | "undefined";
         position?: Position;
-        scale?: number;
-        x?: number;
-        y?: number;
+        scale?: string;
+        x?: string;
+        y?: string;
     }>;
 }) {
     const {
         imageId,
         country,
         position = "front",
-        scale = 0.7,
-        x = 0.5,
-        y = 0.5,
+        scale: rawScale,
+        x: rawX,
+        y: rawY,
     } = await searchParams;
 
     if (country === "undefined") {
@@ -49,6 +65,10 @@ export default async function ProductTypePage({
     if (COUNTRIES_WE_SELL_IN.indexOf(country) === -1) {
         return <CountryPicker />;
     }
+
+    const scale = parsePlacementNumber(rawScale, 0.7);
+    const x = parsePlacementNumber(rawX, 0.5);
+    const y = parsePlacementNumber(rawY, 0.5);
 
     const { productType } = await params;
 
@@ -66,17 +86,8 @@ export default async function ProductTypePage({
         throw new Error("No product info");
     }
 
-    const [product, variants, prompt, shippingCostInCents, gbpToUsdRate] =
+    const [catalogVariants, prompt, shippingCostInCents, gbpToUsdRate] =
         await Promise.all([
-            createPrintifyProduct({
-                printifyImageId: imageId,
-                printProviderId: productInfo.printProviderId,
-                blueprintId: productInfo.blueprintId,
-                position,
-                scale,
-                x,
-                y,
-            }),
             fetchProductVariants(
                 productInfo.blueprintId,
                 productInfo.printProviderId,
@@ -89,7 +100,30 @@ export default async function ProductTypePage({
             }),
             getGBPToUSDRate(),
         ]);
-    console.log({ msg: "Fetched product", product });
+
+    const availablePositions = getAvailablePositions(catalogVariants);
+    const resolvedPosition = resolveValidPosition(position, availablePositions);
+
+    const product = await getOrCreatePrintifyProduct({
+        printifyImageId: imageId,
+        blueprintId: productInfo.blueprintId,
+        printProviderId: productInfo.printProviderId,
+        catalogVariants,
+        prompt,
+        position: resolvedPosition,
+        scale,
+        x,
+        y,
+    });
+
+    const productVariantIds = new Set(
+        product.variants
+            .filter((variant) => variant.is_available !== false)
+            .map((variant) => variant.id),
+    );
+    const activeVariants = catalogVariants.filter((variant) =>
+        productVariantIds.has(variant.id),
+    );
 
     const pricesByVariantId: Record<number, number> = {};
     for (const variant of product.variants) {
@@ -101,7 +135,6 @@ export default async function ProductTypePage({
         });
     }
 
-    // Update imageTable with printify product id where imageId matches
     await updateImageTableWithPrintifyImageId({
         printifyImageId: imageId,
         printifyProductId: product.id,
@@ -111,10 +144,19 @@ export default async function ProductTypePage({
         <>
             <ProductSwitcher prompt={prompt} />
             <ProductDetails
+                key={product.id}
                 retrievedProduct={product}
-                variants={variants}
+                variants={activeVariants}
                 printifyImageId={imageId}
                 pricesByVariantId={pricesByVariantId}
+                availablePositions={availablePositions}
+                initialPlacement={{
+                    position: resolvedPosition,
+                    scale,
+                    x,
+                    y,
+                }}
+                productType={displayName}
             />
         </>
     );

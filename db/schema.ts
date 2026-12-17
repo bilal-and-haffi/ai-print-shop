@@ -7,6 +7,8 @@ import {
     varchar,
     integer,
     timestamp,
+    doublePrecision,
+    uniqueIndex,
 } from "drizzle-orm/pg-core";
 
 export const users = pgTable("users", {
@@ -48,3 +50,31 @@ export const rateLimitsTable = pgTable("rate_limits", {
     count: integer("count").notNull().default(0),
     resetAt: timestamp("reset_at", { withTimezone: true }).notNull(),
 });
+
+export const printifyProductsTable = pgTable(
+    "printify_products",
+    {
+        id: serial("id").primaryKey(),
+        printifyImageId: text("printify_image_id").notNull(),
+        blueprintId: integer("blueprint_id").notNull(),
+        printProviderId: integer("print_provider_id").notNull(),
+        printifyProductId: text("printify_product_id").notNull(),
+        position: text("position").notNull().default("front"),
+        scale: doublePrecision("scale").notNull().default(0.7),
+        x: doublePrecision("x").notNull().default(0.5),
+        y: doublePrecision("y").notNull().default(0.5),
+        createdAt: timestamp("created_at", { withTimezone: true })
+            .notNull()
+            .defaultNow(),
+        updatedAt: timestamp("updated_at", { withTimezone: true })
+            .notNull()
+            .defaultNow(),
+    },
+    (table) => [
+        uniqueIndex("printify_products_image_blueprint_provider_idx").on(
+            table.printifyImageId,
+            table.blueprintId,
+            table.printProviderId,
+        ),
+    ],
+);

@@ -1,8 +1,11 @@
 import { SomethingWrongButton } from "@/components/buttons/SomethingWrongButton";
 import { CreateLink } from "@/components/CreateLink";
 import { ExamplesSection } from "@/components/sections/ExamplesSection";
+import { getServerCountry } from "@/lib/country/getServerCountry";
 
-export default function Home() {
+export default async function Home() {
+    const country = await getServerCountry();
+
     return (
         <div className="flex w-full flex-col items-center gap-20">
             <div className="flex w-4/5 flex-col gap-20 pt-20 md:w-3/5">
@@ -16,11 +19,11 @@ export default function Home() {
                 </h2>
 
                 <div className="flex flex-col gap-4">
-                    <CreateLink />
+                    <CreateLink country={country} />
                     <SomethingWrongButton />
                 </div>
             </div>
-            <ExamplesSection />
+            <ExamplesSection country={country} />
         </div>
     );
 }

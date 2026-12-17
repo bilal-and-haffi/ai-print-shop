@@ -1,16 +1,18 @@
 import { SomethingWrongButton } from "@/components/buttons/SomethingWrongButton";
 import { ImageGenerationForm } from "@/components/ImageGenerationForm";
+import { getServerCountry } from "@/lib/country/getServerCountry";
 import { CountryCode } from "@/lib/stripe/createCheckoutSession";
 
 export default async function CreatePage({
     searchParams,
 }: {
     searchParams: Promise<{
-        country: CountryCode;
+        country?: CountryCode;
         prompt?: string;
     }>;
 }) {
-    const { country, prompt } = await searchParams;
+    const { country: queryCountry, prompt } = await searchParams;
+    const country = queryCountry ?? ((await getServerCountry()) as CountryCode);
     console.log({ msg: "Create Page", country, prompt });
 
     return (

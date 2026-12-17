@@ -30,7 +30,6 @@ test.describe("Additional Options", () => {
             .click();
         await page.getByLabel("Location: None").click();
         await page.getByTestId("Continue Button").click();
-        await page.getByTestId("Continue Button").click();
         await continueFromImagePage(page);
         await page.waitForURL(/product/);
         await expect(
@@ -49,7 +48,6 @@ test.describe("Additional Options", () => {
             .filter({ hasText: "Location: None" })
             .click();
         await page.getByLabel("Location: None").click();
-        await page.getByTestId("Continue Button").click();
         await page.getByTestId("Continue Button").click();
         await continueFromImagePage(page);
         await page.waitForURL(/product/);
@@ -72,7 +70,7 @@ test("User can randomise their prompt", async ({ page }) => {
     ).not.toHaveText("test prompt");
 });
 
-test("User gets an alert if their prompt contains anything explicit", async ({
+test("User is blocked if their prompt contains anything explicit", async ({
     page,
 }) => {
     await page.goto("/create");
@@ -83,11 +81,15 @@ test("User gets an alert if their prompt contains anything explicit", async ({
     await page.getByTestId("Generate Image Button").click();
     await page.getByTestId("Continue Button").click();
     await expect(
-        page.getByRole("heading", { name: "Are you absolutely sure?" }),
+        page.getByRole("heading", { name: "We can't generate this prompt" }),
     ).toBeVisible();
+    await expect(page.getByText("Blocked:")).toBeVisible();
+    await expect(
+        page.getByRole("alertdialog").getByRole("button", { name: "Continue" }),
+    ).toHaveCount(0);
 });
 
-test("User gets an alert if their prompt contains anything copyrighted", async ({
+test("User is blocked if their prompt contains anything copyrighted", async ({
     page,
 }) => {
     await page.goto("/create");
@@ -98,7 +100,10 @@ test("User gets an alert if their prompt contains anything copyrighted", async (
     await page.getByTestId("Generate Image Button").click();
     await page.getByTestId("Continue Button").click();
     await expect(
-        page.getByRole("heading", { name: "Are you absolutely sure?" }),
+        page.getByRole("heading", { name: "We can't generate this prompt" }),
     ).toBeVisible();
-    await expect(page.getByText("Warning:")).toBeVisible();
+    await expect(page.getByText("Blocked:")).toBeVisible();
+    await expect(
+        page.getByRole("alertdialog").getByRole("button", { name: "Continue" }),
+    ).toHaveCount(0);
 });

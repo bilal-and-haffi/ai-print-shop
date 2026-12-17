@@ -25,6 +25,9 @@ const envSchema = z.object({
         ])
         .default("development"),
     RESEND_API_KEY: z.string().default("foo"),
+    AI_DAILY_IP_LIMIT: z.string().optional(),
+    AI_DAILY_GLOBAL_LIMIT: z.string().optional(),
+    RATE_LIMIT_SALT: z.string().optional(),
 });
 
 export const envServer = envSchema.parse(process.env);

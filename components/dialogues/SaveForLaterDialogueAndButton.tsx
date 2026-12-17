@@ -9,36 +9,58 @@ import {
     DialogDescription,
     DialogTitle,
     DialogTrigger,
-    DialogClose,
 } from "../ui/dialog";
 import { Input } from "../ui/input";
 import { useToast } from "@/components/ui/use-toast";
-import { sendEmail } from "@/lib/email/sendEmail";
 import { useState } from "react";
-
-export const BASE_PROD_URL = "https://www.ai-print-shop.com";
 
 export function SaveForLaterDialogueAndButton({ link }: { link: string }) {
     const { toast } = useToast();
+    const [open, setOpen] = useState(false);
     const [emailValue, setEmailValue] = useState("");
+    const [isSending, setIsSending] = useState(false);
 
     async function onClickSend() {
-        sendEmail({
-            emailAddress: emailValue,
-            body: `Resume your purchase: ${BASE_PROD_URL}${link}`, // link already starts with a slash
-            subject: "Resume your purchase",
-        });
-
-        toast({
-            title: "Email sent :)",
-            duration: 1200,
-        });
-
-        setEmailValue("");
+        if (!emailValue.trim() || isSending) return;
+        setIsSending(true);
+        try {
+            const response = await fetch("/api/save-for-later", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    email: emailValue.trim(),
+                    path: link,
+                }),
+            });
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok) {
+                toast({
+                    title: "Couldn't send email",
+                    description: data.error ?? "Please try again.",
+                    variant: "destructive",
+                });
+                return;
+            }
+            toast({
+                title: "Email sent :)",
+                duration: 1200,
+            });
+            setEmailValue("");
+            setOpen(false);
+        } catch (error) {
+            console.error({ msg: "Save for later failed", error });
+            toast({
+                title: "Couldn't send email",
+                description: "Please try again.",
+                variant: "destructive",
+            });
+        } finally {
+            setIsSending(false);
+        }
     }
 
     return (
-        <Dialog>
+        <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
                 <Button className="w-full">Save for later</Button>
             </DialogTrigger>
@@ -57,9 +79,12 @@ export function SaveForLaterDialogueAndButton({ link }: { link: string }) {
                     type="email"
                 />
                 <DialogFooter>
-                    <DialogClose asChild>
-                        <Button onClick={onClickSend}>Send</Button>
-                    </DialogClose>
+                    <Button
+                        onClick={onClickSend}
+                        disabled={!emailValue.trim() || isSending}
+                    >
+                        {isSending ? "Sending..." : "Send"}
+                    </Button>
                 </DialogFooter>
             </DialogContent>
         </Dialog>

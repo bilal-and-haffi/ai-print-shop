@@ -1,5 +1,3 @@
-"use server";
-
 import { generateText } from "ai";
 import { PROMPT_CHECK_MODEL } from "./models";
 
@@ -20,12 +18,17 @@ YES, 9 - The prompt asks for explicit content.
 NO
 `;
 
+export interface PromptCheckResult {
+    blocked: boolean;
+    reason?: string;
+}
+
 /**
- * Returns "NO" when the prompt looks fine, or "YES, <score> - <reason>".
- * If the check itself fails we let the customer continue ("NO") rather than
- * blocking the shop on an AI outage; the failure is logged.
+ * Screens prompts before image generation. Throws on AI error so callers fail closed.
  */
-export async function checkPromptForIssues(prompt: string): Promise<string> {
+export async function checkPromptForIssues(
+    prompt: string,
+): Promise<PromptCheckResult> {
     try {
         const { text } = await generateText({
             model: PROMPT_CHECK_MODEL,
@@ -37,15 +40,21 @@ export async function checkPromptForIssues(prompt: string): Promise<string> {
 
         const completion = text.trim();
         if (!completion || completion.toUpperCase().startsWith("NO")) {
-            return "NO";
+            return { blocked: false };
         }
-        return completion;
+
+        const parsedReason =
+            completion.split("- ").slice(1).join("- ").trim() || completion;
+        return {
+            blocked: true,
+            reason: parsedReason,
+        };
     } catch (error) {
         console.error({
-            msg: "Prompt check failed, allowing prompt",
+            msg: "Prompt check failed",
             model: PROMPT_CHECK_MODEL,
             error,
         });
-        return "NO";
+        throw error;
     }
 }

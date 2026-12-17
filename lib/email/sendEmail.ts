@@ -1,5 +1,3 @@
-"use server";
-
 import { Resend } from "resend";
 import { z } from "zod";
 import { envServer } from "../env/server";
@@ -7,8 +5,8 @@ import { envServer } from "../env/server";
 const resend = new Resend(process.env.RESEND_API_KEY);
 
 const sendEmailSchema = z.object({
-    emailAddress: z.string(),
-    body: z.string(),
+    emailAddress: z.string().email(),
+    body: z.string().min(1),
 });
 
 export async function sendEmail({

@@ -1,6 +1,13 @@
 import { sql } from "drizzle-orm";
 
-import { pgTable, serial, text, varchar, integer } from "drizzle-orm/pg-core";
+import {
+    pgTable,
+    serial,
+    text,
+    varchar,
+    integer,
+    timestamp,
+} from "drizzle-orm/pg-core";
 
 export const users = pgTable("users", {
     id: serial("id").primaryKey(),
@@ -34,4 +41,10 @@ export const orderTable = pgTable("orders", {
     status: text("status").notNull().default("payment_pending"),
     createdAt: text().default(sql`(CURRENT_TIMESTAMP)`),
     emailId: text("email_id"),
+});
+
+export const rateLimitsTable = pgTable("rate_limits", {
+    bucketKey: text("bucket_key").primaryKey(),
+    count: integer("count").notNull().default(0),
+    resetAt: timestamp("reset_at", { withTimezone: true }).notNull(),
 });

@@ -1,4 +1,3 @@
-"use server";
 import { ProductVariant } from "@/interfaces/PrintifyTypes";
 import { getShippingCostInCents } from "../printify/shipping/getShippingCostsInCents";
 import { convertGBPToUSD } from "../currency/convertGBPToUSD";

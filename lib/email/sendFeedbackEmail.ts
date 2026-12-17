@@ -1,5 +1,3 @@
-"use server";
-
 import { Resend } from "resend";
 import { z } from "zod";
 import { envServer } from "../env/server";
@@ -7,8 +5,8 @@ import { envServer } from "../env/server";
 const resend = new Resend(envServer.RESEND_API_KEY);
 
 const sendFeebackEmailToBilalSchema = z.object({
-    emailAddress: z.string().optional(),
-    body: z.string(),
+    emailAddress: z.string().trim().email().optional().or(z.literal("")),
+    body: z.string().trim().min(1).max(5000),
 });
 
 export async function sendFeedbackEmail({

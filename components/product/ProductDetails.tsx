@@ -5,13 +5,10 @@ import {
     RetrieveProductResponse,
 } from "@/interfaces/PrintifyTypes";
 import { ImagesCarousel } from "../ImageCarousel";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { SmallLoadingSpinner } from "../loading/SmallLoadingSpinner";
-import { isSellingPriceProfitable } from "../../lib/pricing/isSellingPriceProfitable";
 import { Variant } from "@/interfaces/Printify/Variant";
 import { Card, CardHeader, CardTitle, CardDescription } from "../ui/card";
-import { generateUnroundedPriceInUsd } from "@/lib/pricing/generateUnroundedPriceInUsd";
-import { convertUSDToGBP } from "@/lib/currency/convertUSDToGBP";
 import {
     Dialog,
     DialogContent,
@@ -21,14 +18,12 @@ import {
 } from "@/components/ui/dialog";
 import {
     ReadonlyURLSearchParams,
-    useParams,
     usePathname,
     useRouter,
     useSearchParams,
 } from "next/navigation";
 import { SomethingWrongButton } from "../buttons/SomethingWrongButton";
 import { CountryCode } from "@/lib/stripe/createCheckoutSession";
-import { DisplayName } from "@/lib/printify/productsData";
 import { Slider } from "@/components/ui/slider";
 import { Label } from "@/components/ui/label";
 import { AppRouterInstance } from "next/dist/shared/lib/app-router-context.shared-runtime";
@@ -46,6 +41,7 @@ import { CountrySetter } from "../country/CountrySetter";
 import { CountryPicker } from "../country/CountryPicker";
 import { COUNTRIES_WE_SELL_IN } from "@/app/data/consts";
 import { customSort } from "@/lib/customSort";
+import { useToast } from "@/components/ui/use-toast";
 
 export interface Options {
     id: number;
@@ -55,16 +51,17 @@ export interface Options {
 export function ProductDetails({
     retrievedProduct,
     variants,
-    printifyImageId,
+    pricesByVariantId,
 }: {
     retrievedProduct: RetrieveProductResponse;
     variants: Variant[];
     printifyImageId: string;
+    pricesByVariantId: Record<number, number>;
 }) {
     const [checkoutLoading, setCheckoutLoading] = useState(false);
+    const { toast } = useToast();
     const router = useRouter();
-    const { images, print_provider_id, blueprint_id, options } =
-        retrievedProduct;
+    const { images, options } = retrievedProduct;
 
     const optionTypes = options.map(({ type }) => type);
 
@@ -74,10 +71,6 @@ export function ProductDetails({
     const scale = searchParams.get("scale") as unknown as number;
     const x = searchParams.get("x") as unknown as number;
     const y = searchParams.get("y") as unknown as number;
-    const params = useParams();
-    const productType = params["productType"] as DisplayName;
-    const [sellingPriceInLocalCurrency, setSellingPriceInLocalCurrency] =
-        useState<number>();
 
     const selectedOptions = optionTypes.map((type) => ({
         title: type,
@@ -102,87 +95,63 @@ export function ProductDetails({
 
     const selectedProductVariant = useMemo(() => {
         return retrievedProduct.variants.find(
-            (variants) => variants.id === selectedVariant?.id,
-        ) as ProductVariant;
+            (variant) => variant.id === selectedVariant?.id,
+        ) as ProductVariant | undefined;
     }, [selectedVariant, retrievedProduct.variants]);
 
-    useEffect(() => {
-        const handlePricing = async () => {
-            if (!selectedProductVariant) {
-                console.warn("No selectedProductVariant");
-                return;
-            }
-            const generatedUnroundedPriceInUsd =
-                await generateUnroundedPriceInUsd({
-                    selectedVariant: selectedProductVariant,
-                    blueprint_id,
-                    print_provider_id,
-                    country,
-                });
-
-            const generatedUnroundedPriceInGbp = await convertUSDToGBP(
-                generatedUnroundedPriceInUsd,
-            );
-
-            const sellingPriceInLocalCurrency = roundUpToNearestInteger(
-                country === "GB"
-                    ? generatedUnroundedPriceInGbp
-                    : generatedUnroundedPriceInUsd,
-            );
-
-            setSellingPriceInLocalCurrency(sellingPriceInLocalCurrency);
-        };
-        handlePricing();
-    }, [selectedProductVariant, country, blueprint_id, print_provider_id]);
+    const sellingPriceInLocalCurrency = selectedProductVariant
+        ? pricesByVariantId[selectedProductVariant.id]
+        : undefined;
 
     const onClick = async () => {
-        if (!sellingPriceInLocalCurrency) {
-            throw new Error("No selling price");
-        }
         if (
-            !(await isSellingPriceProfitable({
-                selectedVariant: selectedProductVariant,
-                sellingPriceInLocalCurrency,
-                blueprint_id,
-                print_provider_id,
-                country,
-            }))
+            !selectedVariant ||
+            !sellingPriceInLocalCurrency ||
+            checkoutLoading
         ) {
-            throw new Error("Something went wrong");
+            return;
         }
         setCheckoutLoading(true);
-        fetch("/checkout", {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json",
-            },
-            body: JSON.stringify({
-                productId: retrievedProduct.id,
-                productType: retrievedProduct.tags[1],
-                order_title: retrievedProduct.title,
-                order_variant_label: selectedVariant?.title, // ? to fix lint issue shouldn't really be there
-                orderVariantId: selectedVariant?.id, // ? to fix lint issue shouldn't really be there
-                order_preview: filteredImages[0].src,
-                price: sellingPriceInLocalCurrency * 100, // 100 is weird imo
-                country,
-            }),
-        })
-            .then((res) => res.json())
-            .then((data) => {
-                window.location.href = data.url;
-                setCheckoutLoading(false);
+        try {
+            const response = await fetch("/checkout", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify({
+                    productId: retrievedProduct.id,
+                    orderVariantId: selectedVariant.id,
+                    country,
+                }),
             });
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok || !data.url) {
+                toast({
+                    title: "Checkout failed",
+                    description:
+                        data.error ?? "Something went wrong. Please try again.",
+                    variant: "destructive",
+                });
+                setCheckoutLoading(false);
+                return;
+            }
+            window.location.href = data.url;
+        } catch (error) {
+            console.error({ msg: "Checkout request failed", error });
+            toast({
+                title: "Checkout failed",
+                description: "Something went wrong. Please try again.",
+                variant: "destructive",
+            });
+            setCheckoutLoading(false);
+        }
     };
 
     const priceCurrencyPrefix = country === "GB" ? `£` : `$`;
 
     const priceString =
         priceCurrencyPrefix +
-        (sellingPriceInLocalCurrency
-            ? country === "GB"
-                ? `${sellingPriceInLocalCurrency}`
-                : `${sellingPriceInLocalCurrency}`
-            : "");
+        (sellingPriceInLocalCurrency ? `${sellingPriceInLocalCurrency}` : "");
 
     const CustommiseDialog = () => (
         <Dialog>
@@ -337,7 +306,7 @@ export function ProductDetails({
                 <Button
                     onClick={onClick}
                     className="w-full bg-blue-500 text-white hover:bg-blue-700"
-                    disabled={!sellingPriceInLocalCurrency}
+                    disabled={!sellingPriceInLocalCurrency || checkoutLoading}
                 >
                     {checkoutLoading ? (
                         <div className="flex flex-row items-center">
@@ -356,10 +325,6 @@ export function ProductDetails({
             </div>
         </div>
     );
-}
-
-function roundUpToNearestInteger(x: number) {
-    return Math.ceil(x / 1) * 1;
 }
 
 function UpdateSearchParamSlider({

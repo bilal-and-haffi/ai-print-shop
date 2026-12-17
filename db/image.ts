@@ -1,4 +1,3 @@
-"use server";
 import { dbClient } from "@/db/client";
 import { imageTable } from "@/db/schema";
 import { eq, or } from "drizzle-orm";

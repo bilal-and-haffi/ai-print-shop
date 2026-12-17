@@ -1,5 +1,3 @@
-"use server";
-
 import { Resend } from "resend";
 import { OrderConfirmationEmailTemplate } from "@/components/OrderConfirmationEmailTemplate";
 import { z } from "zod";

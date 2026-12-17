@@ -72,7 +72,7 @@ export async function createCheckoutSession(params: checkOutSessionParams) {
                     product_data: {
                         name: `${productType} - ${orderVariantLabel}`,
                         description: orderTitle,
-                        images: [orderPreview],
+                        images: orderPreview ? [orderPreview] : [],
                     },
                     unit_amount_decimal: totalStripePrice.toString(), // in cents -- why stripe?
                 },

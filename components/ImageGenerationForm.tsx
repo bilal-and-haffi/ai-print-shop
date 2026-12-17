@@ -1,5 +1,6 @@
 "use client";
-import { ChangeEvent, useState, useRef, useEffect } from "react";
+import { ChangeEvent, useState, useRef } from "react";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Form } from "@/components/ui/form";
@@ -19,29 +20,8 @@ import {
     DialogTrigger,
 } from "@/components/ui/dialog";
 import { sample } from "lodash";
-import { checkPromptForIssues } from "@/lib/ai/copyrightCheck";
 import { Loader2 } from "lucide-react";
-
-const styleOptions = [
-    "None",
-    "Anime",
-    "Cartoon",
-    "Futuristic",
-    "Photograph",
-    "Pixel Art",
-] as const;
-
-const locationOptions = [
-    "None",
-    "Dessert",
-    "Indoors",
-    "Mars",
-    "Outdoors",
-    "Rural",
-    "Space",
-    "Underwater",
-    "Urban",
-] as const;
+import { locationOptions, styleOptions } from "@/lib/prompts/options";
 
 const FormSchema = z.object({
     style: z.enum(styleOptions),
@@ -55,15 +35,17 @@ export function ImageGenerationForm({
     country: CountryCode;
     previousPrompt?: string;
 }) {
+    const router = useRouter();
     const initalPrompt =
         previousPrompt ??
         (envClient.NEXT_PUBLIC_ENV === "development" ? "test prompt" : "");
     const [promptValue, setPromptValue] = useState<string>(initalPrompt);
 
+    const [detailsOpen, setDetailsOpen] = useState<boolean>(false);
     const [showConfirmationDialog, setShowConfirmationDialog] =
         useState<boolean>(false);
     const [alertReason, setAlertReason] = useState<string>("");
-    const [isChecking, setIsChecking] = useState<boolean>(false);
+    const [isGenerating, setIsGenerating] = useState<boolean>(false);
     const [errorMessage, setErrorMessage] = useState<string>("");
 
     const [style, setStyle] = useState<string>(styleOptions[0]);
@@ -86,38 +68,54 @@ export function ImageGenerationForm({
 
     const textAreaRef = useRef<HTMLTextAreaElement>(null);
 
-    const continueToNextStep = () => {
-        // A full navigation, not router.push: after a server action, router.push
-        // fetched the /image page twice, generating (and paying for) two images.
-        window.location.assign(
-            `/image/${encodeURIComponent(promptValue)}?style=${encodeURIComponent(style)}&location=${encodeURIComponent(location)}&country=${country}`,
-        );
-    };
-
     const generateImage = async () => {
-        if (promptValue.trim() === "" || isChecking) return;
+        if (promptValue.trim() === "" || isGenerating) return;
 
         setErrorMessage("");
-        setIsChecking(true);
+        setIsGenerating(true);
         try {
-            const response = await checkPromptForIssues(promptValue);
+            const response = await fetch("/api/images/generate", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    prompt: promptValue,
+                    style,
+                    location,
+                    country: country || "GB",
+                }),
+            });
 
-            if (response === "NO") {
-                continueToNextStep();
-            } else {
-                // response = "YES, 8 - Reasoning...."
-                const parsedReason =
-                    response.split("- ").slice(1).join("- ") || response;
-                setAlertReason(parsedReason);
+            const data = await response.json().catch(() => ({}));
+
+            if (response.status === 422 && data.blocked) {
+                setAlertReason(
+                    data.reason ??
+                        "This prompt violates our copyright or content guidelines.",
+                );
+                setDetailsOpen(false);
                 setShowConfirmationDialog(true);
-                setIsChecking(false);
+                setIsGenerating(false);
+                return;
             }
-        } catch (error) {
-            console.error({ msg: "Prompt check failed", error });
-            setErrorMessage(
-                "Something went wrong checking your prompt. Please try again.",
+
+            if (!response.ok || !data.id) {
+                setErrorMessage(
+                    data.error ??
+                        "Something went wrong generating your image. Please try again.",
+                );
+                setIsGenerating(false);
+                return;
+            }
+
+            router.push(
+                `/image/${data.id}?country=${country || "GB"}&style=${encodeURIComponent(style)}&location=${encodeURIComponent(location)}`,
             );
-            setIsChecking(false);
+        } catch (error) {
+            console.error({ msg: "Image generation failed", error });
+            setErrorMessage(
+                "Something went wrong generating your image. Please try again.",
+            );
+            setIsGenerating(false);
         }
     };
 
@@ -144,7 +142,6 @@ export function ImageGenerationForm({
                 <PromptConfirmationDialog
                     showConfirmationDialog={showConfirmationDialog}
                     setShowConfirmationDialog={setShowConfirmationDialog}
-                    continueToNextStep={continueToNextStep}
                     alertReason={alertReason}
                 />
             )}
@@ -158,11 +155,11 @@ export function ImageGenerationForm({
                 autoFocus
             />
 
-            <Dialog>
+            <Dialog open={detailsOpen} onOpenChange={setDetailsOpen}>
                 <DialogTrigger asChild className="w-full">
                     <Button
                         data-testid="Generate Image Button"
-                        disabled={!promptValue}
+                        disabled={!promptValue.trim()}
                     >
                         Generate Image
                     </Button>
@@ -194,12 +191,12 @@ export function ImageGenerationForm({
                         className="w-full"
                         onClick={generateImage}
                         data-testid="Continue Button"
-                        disabled={!promptValue || isChecking}
+                        disabled={!promptValue.trim() || isGenerating}
                     >
-                        {isChecking ? (
+                        {isGenerating ? (
                             <>
                                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                                Checking prompt...
+                                Generating your image...
                             </>
                         ) : (
                             "Continue"

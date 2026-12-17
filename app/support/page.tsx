@@ -16,12 +16,11 @@ import {
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/components/ui/use-toast";
-import { sendFeedbackEmail } from "@/lib/email/sendFeedbackEmail";
 import { Copy } from "lucide-react";
 
 const formSchema = z.object({
-    email: z.string().email().optional(),
-    message: z.string(),
+    email: z.string().email().optional().or(z.literal("")),
+    message: z.string().trim().min(1, "Please enter your feedback"),
 });
 
 async function copyToClipboardWithMeta(value: string) {
@@ -34,6 +33,7 @@ export default function SupportPage() {
     const form = useForm<z.infer<typeof formSchema>>({
         resolver: zodResolver(formSchema),
         defaultValues: {
+            email: "",
             message: "",
         },
     });
@@ -42,7 +42,25 @@ export default function SupportPage() {
         const { email, message } = values;
 
         try {
-            await sendFeedbackEmail({ emailAddress: email, body: message });
+            const response = await fetch("/api/feedback", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    email: email || undefined,
+                    message,
+                }),
+            });
+            if (!response.ok) {
+                const data = await response.json().catch(() => ({}));
+                toast({
+                    title: "Sorry, we couldn't send your feedback",
+                    description:
+                        data.error ??
+                        "Please try again, or email customer-service@ai-print-shop.com.",
+                    variant: "destructive",
+                });
+                return;
+            }
         } catch (error) {
             console.error({ error });
             toast({

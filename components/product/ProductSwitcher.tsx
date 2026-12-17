@@ -1,6 +1,6 @@
 "use client";
 import { Button } from "@/components/ui/button";
-import { RefreshCw, ChevronLeft } from "lucide-react";
+import { ChevronLeft } from "lucide-react";
 import Link from "next/link";
 import {
     Select,
@@ -11,38 +11,23 @@ import {
 } from "../ui/select";
 import { useRouter, useSearchParams, useParams } from "next/navigation";
 import { CountryCode } from "@/lib/stripe/createCheckoutSession";
-import { useEffect, useState } from "react";
-import { getPromptFromImageIdOrRemovedBackgroundImageId } from "@/db/image";
 import {
     DisplayName,
     getEnabledProductsForCountry,
 } from "@/lib/printify/productsData";
+import { RegenerateImageButton } from "@/components/RegenerateImageButton";
 
-export const ProductSwitcher = () => {
+export const ProductSwitcher = ({ prompt }: { prompt: string }) => {
     const router = useRouter();
     const searchParams = useSearchParams();
     const params = useParams();
     const productType = params["productType"];
     const countryCode = searchParams.get("country") as CountryCode;
     const imageId = searchParams.get("imageId");
-    const [prompt, setPrompt] = useState<string | undefined>();
 
     if (!imageId) {
         console.error("No imageId");
         throw new Error("No imageId");
-    }
-
-    useEffect(() => {
-        const x = async () => {
-            const prompt =
-                await getPromptFromImageIdOrRemovedBackgroundImageId(imageId);
-            setPrompt(prompt);
-        };
-        x();
-    }, [imageId]);
-
-    if (!prompt) {
-        <div>Loading...</div>;
     }
 
     if (!productType || typeof productType !== "string") {
@@ -53,17 +38,15 @@ export const ProductSwitcher = () => {
 
     const products = getEnabledProductsForCountry(countryCode);
 
-    // TODO: !!!! add the default options to the links here xoxo
-
     const onValueChange = (value: DisplayName) => {
-        const searchParams = new URLSearchParams();
-        searchParams.append("country", countryCode);
-        searchParams.append("imageId", imageId);
+        const nextSearchParams = new URLSearchParams();
+        nextSearchParams.append("country", countryCode);
+        nextSearchParams.append("imageId", imageId);
         appendDefaultOptionsForProductToSearchParams({
             productType: value,
-            searchParams,
+            searchParams: nextSearchParams,
         });
-        const routeToPush = `/product/${value}?${searchParams.toString()}`;
+        const routeToPush = `/product/${value}?${nextSearchParams.toString()}`;
         router.push(routeToPush);
     };
 
@@ -72,7 +55,9 @@ export const ProductSwitcher = () => {
             id="links-to-products-container"
             className="flex w-full items-center justify-between space-x-4"
         >
-            <Link href={`/create?country=${countryCode}&prompt=${prompt}`}>
+            <Link
+                href={`/create?country=${countryCode}&prompt=${encodeURIComponent(prompt)}`}
+            >
                 <Button data-testid="Go back" variant={"outline"}>
                     <ChevronLeft className="h-4 w-4" />
                 </Button>
@@ -99,15 +84,7 @@ export const ProductSwitcher = () => {
                     </SelectContent>
                 </Select>
             </div>
-            {/* needs to be an <a> because otherwise causes bugs */}
-            <a href={`/image/${prompt}?country=${countryCode}`}>
-                <Button
-                    data-testid="Generate new image with same prompt button"
-                    variant={"outline"}
-                >
-                    <RefreshCw className="h-4 w-4" />
-                </Button>
-            </a>
+            <RegenerateImageButton prompt={prompt} country={countryCode} />
         </div>
     );
 };

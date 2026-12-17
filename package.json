@@ -3,7 +3,6 @@
     "version": "0.1.0",
     "private": true,
     "scripts": {
-        "pm2": "pm2 start npm --name ai-print-shop --watch --time -- run start -- --port 3001",
         "setup-initial": "npm i && npm run get-envs && npm run db:push && npx stripe login",
         "setup": "npm i && npm run get-envs && npm run db:push",
         "dev": "npm run stripe:listen & next dev",
@@ -23,8 +22,7 @@
         "e2e:headless": "playwright test",
         "e2e:ci": "DEBUG=pw:api playwright test",
         "e2e:ui": "playwright test --ui",
-        "e2e:report": "playwright show-report",
-        "deploy": "bash deploy/deploy.sh"
+        "e2e:report": "playwright show-report"
     },
     "dependencies": {
         "@hookform/resolvers": "^3.3.4",
@@ -39,6 +37,7 @@
         "@radix-ui/react-toast": "^1.2.1",
         "@vercel/postgres": "^0.8.0",
         "ai": "^7.1.5",
+        "botid": "^1.5.15",
         "class-variance-authority": "^0.7.0",
         "clsx": "^2.1.0",
         "dotenv": "^16.4.5",

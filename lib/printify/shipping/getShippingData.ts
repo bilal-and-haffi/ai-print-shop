@@ -1,4 +1,3 @@
-"use server";
 import { printifyFetch } from "../client";
 
 export async function getShippingData({

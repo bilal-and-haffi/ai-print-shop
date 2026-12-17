@@ -42,22 +42,34 @@ export async function mockCountry(page: Page, country: string) {
 }
 
 /**
- * On /image/..., wait for either the generated image (Continue button) or the
- * error page, and fail straight away with the reason if it is the error page.
+ * After submitting /create, wait for either navigation to /image/[imageId] or
+ * a fast failure alert/block dialog on /create, then click Continue.
  */
 export async function continueFromImagePage(page: Page) {
-    await page.waitForURL(/image/);
-    const continueButton = page.getByRole("button", { name: "Continue" });
-    const errorHeading = page.getByRole("heading", {
-        name: "Sorry, we couldn't create your image.",
-    });
-    await expect(continueButton.or(errorHeading)).toBeVisible({
-        timeout: 60_000,
-    });
-    if (await errorHeading.isVisible()) {
+    await page.waitForFunction(
+        () =>
+            window.location.pathname.startsWith("/image/") ||
+            Boolean(document.querySelector('p[role="alert"]')) ||
+            Boolean(document.querySelector('[role="alertdialog"]')),
+        undefined,
+        { timeout: 60_000 },
+    );
+
+    const errorAlert = page.locator('p[role="alert"]');
+    if (await errorAlert.isVisible()) {
+        const message = await errorAlert.textContent();
         throw new Error(
-            "The /image page showed its error page; check the server logs (Printify upload or AI generation failed).",
+            `Image generation failed on /create: ${message ?? "unknown error"}`,
         );
     }
+
+    const blockedDialog = page.getByRole("alertdialog");
+    if (await blockedDialog.isVisible()) {
+        throw new Error("Image prompt was unexpectedly blocked on /create.");
+    }
+
+    await page.waitForURL(/\/image\//, { timeout: 10_000 });
+    const continueButton = page.getByRole("button", { name: "Continue" });
+    await expect(continueButton).toBeVisible({ timeout: 30_000 });
     await continueButton.click();
 }

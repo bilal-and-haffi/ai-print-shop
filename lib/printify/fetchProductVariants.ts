@@ -1,4 +1,3 @@
-"use server";
 import { Variant } from "@/interfaces/Printify/Variant";
 import { printifyFetch } from "./client";
 

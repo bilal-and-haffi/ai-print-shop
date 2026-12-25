@@ -26,7 +26,7 @@ CI (`.github/workflows/`) runs lint, Prettier, build, Jest and Playwright on PRs
 
 ## Deploys
 
-Vercel's Hobby plan allows 100 deployments a day, shared by every project on the `bilal-and-haffi` team, and every push to a branch uses one. Once they are used up, nothing reaches production for up to 24 hours, so batch commits before pushing. Dependabot branches skip previews (`vercel.json`): rely on CI for them, or push the changes to a normal branch to get a preview.
+Vercel's Hobby plan allows 100 deployments a day, shared by every project on the `bilal-and-haffi` team, and every push to a branch uses one. Once they are used up, nothing reaches production for up to 24 hours, so batch commits before pushing. `docs/*` and `dependabot/*` branches skip previews (`vercel.json`): rely on CI for them, and use another branch name for anything that needs a preview.
 
 ## Working with the owner
 

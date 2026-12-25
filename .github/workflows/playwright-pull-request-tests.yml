@@ -10,6 +10,8 @@ env:
     VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
     VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
     STRIPE_API_KEY: ${{secrets.STRIPE_API_KEY}}
+    # Sensitive in Vercel, so `vercel env pull` returns it empty.
+    PRINTIFY_API_TOKEN: ${{ secrets.PRINTIFY_API_TOKEN }}
 
 jobs:
     playwright-tests:

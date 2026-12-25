@@ -109,6 +109,26 @@ describe("POST /checkout", () => {
         (updateOrderSessionId as jest.Mock).mockResolvedValue(undefined);
     });
 
+    it("never shows the legacy placeholder title at checkout", async () => {
+        (retrieveAProduct as jest.Mock).mockResolvedValue({
+            ...mockProduct,
+            title: "XXPromptXX",
+        });
+
+        const res = await POST(
+            makeRequest({
+                productId: "prod_123",
+                orderVariantId: 111,
+                country: "GB",
+            }),
+        );
+
+        expect(res.status).toBe(200);
+        expect(createCheckoutSession).toHaveBeenCalledWith(
+            expect.objectContaining({ orderTitle: "T Shirt" }),
+        );
+    });
+
     it("ignores client-supplied price and charges authoritative server-computed price", async () => {
         const res = await POST(
             makeRequest(

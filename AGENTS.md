@@ -22,7 +22,7 @@ npm run build
 npm run e2e:headless # Playwright
 ```
 
-CI (`.github/workflows/`) runs lint, Prettier, build, Jest and Playwright on PRs to `main`. Run lint, fmt, test and build before committing.
+CI (`.github/workflows/`) runs lint, Prettier, build, Jest and Playwright on PRs to `main`. Run lint, fmt, test and build before committing. The checkout E2E tests only run with `E2E_ALLOW_CHECKOUT=true` because they create Printify orders.
 
 ## Working with the owner
 

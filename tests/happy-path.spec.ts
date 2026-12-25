@@ -2,6 +2,8 @@ import { getEnabledProductsForCountry } from "@/lib/printify/productsData";
 import { CountryCode } from "@/lib/stripe/createCheckoutSession";
 import { test, expect, Page } from "@playwright/test";
 import {
+    CHECKOUT_ALLOWED,
+    CHECKOUT_SKIP_REASON,
     continueFromImagePage,
     isPrintifyAuthorised,
     mockCountry,
@@ -11,6 +13,7 @@ import {
 test.describe("happy path GB", () => {
     const countryCode = "GB";
     test.beforeEach(async ({ page }) => {
+        test.skip(!CHECKOUT_ALLOWED, CHECKOUT_SKIP_REASON);
         test.skip(!(await isPrintifyAuthorised()), PRINTIFY_SKIP_REASON);
         await mockCountry(page, countryCode);
         await page.goto("/");
@@ -44,6 +47,7 @@ test.describe("happy path GB", () => {
 test.describe("happy path us", () => {
     const countryCode = "US";
     test.beforeEach(async ({ page }) => {
+        test.skip(!CHECKOUT_ALLOWED, CHECKOUT_SKIP_REASON);
         test.skip(!(await isPrintifyAuthorised()), PRINTIFY_SKIP_REASON);
         await mockCountry(page, countryCode);
 

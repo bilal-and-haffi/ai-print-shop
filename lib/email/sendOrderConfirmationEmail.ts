@@ -1,6 +1,6 @@
 import { Resend } from "resend";
-import { OrderConfirmationEmailTemplate } from "@/components/OrderConfirmationEmailTemplate";
 import { z } from "zod";
+import { orderConfirmationEmailHtml } from "./orderConfirmationEmailHtml";
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
@@ -39,12 +39,12 @@ export async function sendOrderConfirmationEmail(
             from: "AI Print Shop <no-reply@ai-print-shop.com>",
             to: emailAddress,
             subject: "Order Confirmation",
-            react: OrderConfirmationEmailTemplate({
+            html: orderConfirmationEmailHtml({
                 firstName,
                 printifyConnectUrl,
             }),
             text: "",
-            reply_to: "customer-service@ai-print-shop.com",
+            replyTo: "customer-service@ai-print-shop.com",
         });
         console.log({ data, error });
 

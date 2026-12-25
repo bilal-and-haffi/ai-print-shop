@@ -5,6 +5,7 @@ import { CardFooter } from "@/components/ui/card";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { ThemeProvider } from "@/components/theme-provider";
+import { SiteAnalytics } from "@/components/SiteAnalytics";
 import { SiteHeader } from "@/components/SiteHeader";
 import { Toaster } from "@/components/ui/toaster";
 
@@ -64,6 +65,7 @@ export default function RootLayout({
                         </Button>
                     </CardFooter>
                 </footer>
+                <SiteAnalytics />
             </body>
         </html>
     );

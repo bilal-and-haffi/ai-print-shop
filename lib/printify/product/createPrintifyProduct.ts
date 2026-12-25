@@ -4,7 +4,6 @@ import {
 } from "@/interfaces/PrintifyTypes";
 import { Variant } from "@/interfaces/Printify/Variant";
 import { printifyFetch, shopPath } from "../client";
-import { getPromptFromImageIdOrRemovedBackgroundImageId } from "@/db/image";
 import { fetchProductVariants } from "../fetchProductVariants";
 import { selectProductVariants } from "../selectVariants";
 
@@ -23,7 +22,7 @@ export async function createPrintifyProduct({
     printProviderId: number;
     blueprintId: number;
     catalogVariants?: Variant[];
-    prompt?: string;
+    prompt: string;
     position?: string;
     scale: number; // between 0 and 1
     x: number;
@@ -34,9 +33,6 @@ export async function createPrintifyProduct({
         (await fetchProductVariants(blueprintId, printProviderId));
     const selectedVariants = selectProductVariants(variants);
     const variantIds = selectedVariants.map((variant) => variant.id);
-    const resolvedPrompt =
-        prompt ??
-        (await getPromptFromImageIdOrRemovedBackgroundImageId(printifyImageId));
 
     const productRequest: PrintifyProductRequest = {
         blueprint_id: blueprintId,
@@ -61,7 +57,7 @@ export async function createPrintifyProduct({
             },
         ],
         print_provider_id: printProviderId,
-        title: resolvedPrompt,
+        title: prompt,
         variants: variantIds.map((variantId) => ({
             id: variantId,
             price: 1, // Updated later in success webhook to the actual selling price

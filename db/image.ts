@@ -74,31 +74,24 @@ export const updateImageTableWithRemovedBackgroundImage = async ({
     return updateResult;
 };
 
+/** Returns null when no image has this id. Database errors are thrown. */
 export const getPromptFromImageIdOrRemovedBackgroundImageId = async (
     printifyImageId: string,
-) => {
-    try {
-        console.log({ msg: "Getting prompt from image id", printifyImageId });
-        const selectResult = await dbClient
-            .select()
-            .from(imageTable)
-            .where(
-                or(
-                    eq(imageTable.printifyImageId, printifyImageId),
-                    eq(
-                        imageTable.removedBackgroundPrintifyImageId,
-                        printifyImageId,
-                    ),
+): Promise<string | null> => {
+    const [image] = await dbClient
+        .select({ prompt: imageTable.prompt })
+        .from(imageTable)
+        .where(
+            or(
+                eq(imageTable.printifyImageId, printifyImageId),
+                eq(
+                    imageTable.removedBackgroundPrintifyImageId,
+                    printifyImageId,
                 ),
-            );
-        const { prompt } = selectResult[0];
-        console.info({ msg: "Found prompt", prompt });
-        return prompt;
-    } catch (error) {
-        console.error({ error });
-        console.warn("failed to find prompt");
-        return "XXPromptXX";
-    }
+            ),
+        )
+        .limit(1);
+    return image?.prompt ?? null;
 };
 
 export const selectAllFromImageWhereImageIdEquals = async (

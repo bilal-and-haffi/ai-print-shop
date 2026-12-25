@@ -1,39 +1,30 @@
 # 001 - Printify token stored in Vercel is rejected (401)
 
-**Status:** open · **Owner:** Bilal · **Blocks:** image creation on the live site, 19 Playwright tests
+**Status:** fixed · **Owner:** Bilal
 
-## What is wrong
+## What happened
 
-Every `/image/...` page load fails on the preview deployment with:
+- 13 Dec 2026, up to 22:58 UTC: Printify rejected the token with 401 and customers
+  could not create images.
+- 13 Dec 2026, 23:36 UTC: `PRINTIFY_API_TOKEN` was replaced in Vercel and stored as
+  a **sensitive** variable. The GitHub secret of the same name works too.
+- 25 Dec 2026: checked on the production deployment. Printify accepts the token.
 
-```
-Printify POST /v1/uploads/images.json failed with 401: {"error":"Unauthenticated"}
-```
+## Why Playwright still skipped 19 tests
 
-The `PRINTIFY_API_TOKEN` value in Vercel (one entry for Production, Preview and
-Development, last edited 13 Dec 2026) is being rejected by Printify. The GitHub
-secret `PRINTIFY_API_TOKEN` worked in `unit-tests` at 22:15 UTC on 13 Dec 2026 but
-was also rejected (401) at 22:50 UTC, so the token has most likely been revoked
-or regenerated in Printify. Neither copy works now.
+`vercel env pull` cannot read sensitive variables, so CI got an empty token and the
+image flow tests skipped silently. The workflow now takes `PRINTIFY_API_TOKEN` from
+the GitHub secret, and an empty token logs its own warning.
 
-While this is open these tests skip themselves with a warning instead of failing:
+The 16 happy-path checkout tests stay off unless `E2E_ALLOW_CHECKOUT=true`, because
+their webhook creates orders in the Printify shop. See ticket 002.
 
-- Playwright: happy-path, product page, create "Additional Options" (19 tests).
-- Jest: `lib/printify/shipping/getShippingCostsInCents.test.ts` (2 tests).
+## Replacing the token
 
-Production uses the same entry, so customers cannot create images until this is fixed.
+It lives in two places. Change both, then redeploy:
 
-## How to fix
+1. Vercel environment variable `PRINTIFY_API_TOKEN` (all environments).
+2. GitHub Actions secret `PRINTIFY_API_TOKEN`.
 
-1. Printify → My profile → Connections → generate a token (scopes: shops, catalog, products, orders, uploads).
-2. Vercel → ai-print-shop → Settings → Environment Variables → `PRINTIFY_API_TOKEN`
-   → Edit → paste only the token (no quotes, no `Bearer`) → all three environments → Save.
-3. Put the same value in GitHub → Settings → Secrets → Actions → `PRINTIFY_API_TOKEN`.
-4. Redeploy (or push any commit).
-
-## How to check it is fixed
-
-- Open https://www.ai-print-shop.com, create an image with any prompt: you should reach the product page.
-- In the PR's `playwright-tests` log the line
-  `Printify rejected the app's token ... skipping image flow tests` disappears and
-  the happy-path / product / create "Additional Options" tests run instead of being skipped.
+To check it without printing it, open an example from the homepage. If the product
+page loads, Printify accepted the token.

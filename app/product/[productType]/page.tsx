@@ -1,12 +1,14 @@
 import { COUNTRIES_WE_SELL_IN } from "@/app/data/consts";
 import { CountryPicker } from "@/components/country/CountryPicker";
 import { CountrySetter } from "@/components/country/CountrySetter";
+import { ImageNotFound } from "@/components/product/ImageNotFound";
 import { ProductDetails } from "@/components/product/ProductDetails";
 import { ProductSwitcher } from "@/components/product/ProductSwitcher";
 import {
     getPromptFromImageIdOrRemovedBackgroundImageId,
     updateImageTableWithPrintifyImageId,
 } from "@/db/image";
+import { getExamplePrompt } from "@/lib/examples";
 import { getGBPToUSDRate } from "@/lib/currency/getGBPToUSDRate";
 import { computeSellingPriceFromInputs } from "@/lib/pricing/calculateVariantPrice";
 import { fetchProductVariants } from "@/lib/printify/fetchProductVariants";
@@ -41,7 +43,7 @@ export default async function ProductTypePage({
 }: {
     params: Promise<{ productType: string }>;
     searchParams: Promise<{
-        imageId: string;
+        imageId?: string | string[];
         country: CountryCode | "undefined";
         position?: Position;
         scale?: string;
@@ -57,6 +59,10 @@ export default async function ProductTypePage({
         x: rawX,
         y: rawY,
     } = await searchParams;
+
+    if (typeof imageId !== "string" || !imageId.trim()) {
+        return <ImageNotFound />;
+    }
 
     if (country === "undefined") {
         return <CountrySetter />;
@@ -86,13 +92,21 @@ export default async function ProductTypePage({
         throw new Error("No product info");
     }
 
-    const [catalogVariants, prompt, shippingCostInCents, gbpToUsdRate] =
+    const prompt =
+        getExamplePrompt(imageId) ??
+        (await getPromptFromImageIdOrRemovedBackgroundImageId(imageId));
+
+    if (!prompt) {
+        console.warn({ msg: "Unknown image id on product page", imageId });
+        return <ImageNotFound country={country} />;
+    }
+
+    const [catalogVariants, shippingCostInCents, gbpToUsdRate] =
         await Promise.all([
             fetchProductVariants(
                 productInfo.blueprintId,
                 productInfo.printProviderId,
             ),
-            getPromptFromImageIdOrRemovedBackgroundImageId(imageId),
             getShippingCostInCents({
                 blueprint_id: productInfo.blueprintId,
                 print_provider_id: productInfo.printProviderId,

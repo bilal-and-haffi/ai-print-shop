@@ -23,6 +23,10 @@ const checkoutRequestSchema = z.object({
     country: z.enum(["GB", "US"]),
 });
 
+// Products created before Dec 2026 without a known prompt got this title in
+// Printify. Never show it to a customer.
+const LEGACY_PLACEHOLDER_TITLE = "XXPromptXX";
+
 function getSafeCancelUrl(request: NextRequest, origin: string): string {
     const referer = request.headers.get("referer");
     if (!referer) return `${origin}/`;
@@ -145,7 +149,10 @@ export async function POST(request: NextRequest) {
 
     const origin = request.nextUrl.origin;
     const cancelUrl = getSafeCancelUrl(request, origin);
-    const orderTitle = product.title || enabledProduct.displayName;
+    const orderTitle =
+        product.title && product.title !== LEGACY_PLACEHOLDER_TITLE
+            ? product.title
+            : enabledProduct.displayName;
     const orderVariantLabel = selectedVariant.title;
     const productType = enabledProduct.displayName;
     const orderPreview =

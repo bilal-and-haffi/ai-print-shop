@@ -1,4 +1,4 @@
-import { examples } from "@/components/sections/ExamplesSection";
+import { examples } from "@/lib/examples";
 import { test, expect } from "@playwright/test";
 
 test.beforeEach(async ({ page }) => {

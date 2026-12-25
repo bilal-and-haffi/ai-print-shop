@@ -18,6 +18,9 @@ Done on 13 Dec 2026:
 
 ## Still to do
 
+- Checkout tests are off by default (`E2E_ALLOW_CHECKOUT=true` turns them on): the
+  webhook creates a Printify order per test. Stub order creation outside production
+  so they can run on every PR again.
 - Buy one GB and one US product per run (e.g. the cheapest) and cover the rest
   with a lighter "product page renders and Buy now opens Stripe" test.
 - Run against `next build && next start` instead of `next dev` (dev compiles each

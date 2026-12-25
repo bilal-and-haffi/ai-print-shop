@@ -45,7 +45,7 @@ export async function sendEmail({
             to: emailAddress,
             subject,
             text: body,
-            reply_to: "customer-service@ai-print-shop.com",
+            replyTo: "customer-service@ai-print-shop.com",
         });
         console.log({ data, error });
 

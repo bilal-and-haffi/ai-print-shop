@@ -35,7 +35,7 @@ export async function sendFeedbackEmail({
         to: envServer.FEEDBACK_EMAIL_TO,
         subject: "Feedback",
         text: body,
-        reply_to: emailAddress || undefined,
+        replyTo: emailAddress || undefined,
     });
     if (error || !data?.id) {
         console.error({ msg: "Resend failed to send feedback", error });

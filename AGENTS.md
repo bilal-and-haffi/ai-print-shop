@@ -24,6 +24,10 @@ npm run e2e:headless # Playwright
 
 CI (`.github/workflows/`) runs lint, Prettier, build, Jest and Playwright on PRs to `main`. Run lint, fmt, test and build before committing. The checkout E2E tests only run with `E2E_ALLOW_CHECKOUT=true` because they create Printify orders.
 
+## Deploys
+
+Vercel's Hobby plan allows 100 deployments a day, shared by every project on the `bilal-and-haffi` team, and every push to a branch uses one. Once they are used up, nothing reaches production for up to 24 hours, so batch commits before pushing. Dependabot branches skip previews (`vercel.json`): rely on CI for them, or push the changes to a normal branch to get a preview.
+
 ## Working with the owner
 
 Applies to any agent (Claude Code, Antigravity, others). The owner works from a phone.

@@ -29,6 +29,8 @@ async function findForm(page: Page): Promise<Frame> {
 export async function waitForTestCheckout(page: Page): Promise<Frame> {
     await page.waitForURL(/checkout\.stripe\.com/, { timeout: 45_000 });
     expect(page.url(), "Stripe must be in test mode").toContain("cs_test_");
+    // Stripe draws the form too narrow at phone size in a test browser.
+    await page.setViewportSize({ width: 1100, height: 1100 });
     const form = await findForm(page);
     await expect(form.locator(EMAIL)).toBeVisible({ timeout: 20_000 });
     return form;
@@ -39,9 +41,10 @@ export async function fillTestCard(form: Frame, country: CountryCode) {
     const address = ADDRESSES[country];
     const field = (name: string) => form.locator(`#${name}Input`);
 
-    // Order emails are never sent to this address.
+    // A new address each time: a known one opens Stripe Link's sign-in, which
+    // blocks the Pay button. No email is sent for test orders.
     await field("linkAuthentication-email").fill(
-        "do-not-send@ai-print-shop.com",
+        `e2e-${Date.now()}@example.com`,
     );
     await field("shippingAddress-name").fill("Test Customer");
     await field("shippingAddress-addressLine1").fill(address.line1);
@@ -61,7 +64,8 @@ export async function fillTestCard(form: Frame, country: CountryCode) {
     // "Save my info with Link" would ask for a phone number.
     const saveInfo = field("payment-linkOptIn");
     if (await saveInfo.isChecked().catch(() => false)) {
-        await saveInfo.uncheck({ force: true });
+        await saveInfo.dispatchEvent("click");
+        await expect(saveInfo).not.toBeChecked();
     }
 }
 

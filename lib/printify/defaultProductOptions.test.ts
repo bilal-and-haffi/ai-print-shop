@@ -25,6 +25,26 @@ describe("getDefaultScale", () => {
         expect(scale * width).toBeLessThanOrEqual(height);
     });
 
+    it("uses the shape of the variant customers see first", () => {
+        const canvas = [
+            {
+                id: 1,
+                options: { size: '16" x 12"', depth: "0.75''" },
+                placeholders: [
+                    { position: "front", width: 3600, height: 2700 },
+                ],
+            },
+            {
+                id: 2,
+                options: { size: '6" x 6"', depth: "0.75''" },
+                placeholders: [
+                    { position: "front", width: 1800, height: 1800 },
+                ],
+            },
+        ] as unknown as Variant[];
+        expect(getDefaultScale("Canvas", canvas, "front")).toBe(1);
+    });
+
     it("falls back when Printify gives no size", () => {
         expect(getDefaultScale("Mug", [], "front")).toBe(0.7);
     });

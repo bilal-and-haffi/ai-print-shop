@@ -5,6 +5,7 @@ import {
     Page,
     test,
 } from "@playwright/test";
+import { buildProductHref } from "@/lib/printify/defaultProductOptions";
 import { getEnabledProductsForCountry } from "@/lib/printify/productsData";
 import { CountryCode } from "@/lib/stripe/createCheckoutSession";
 import {
@@ -15,7 +16,7 @@ import {
 } from "./helpers/imageFlow";
 import { shot } from "./helpers/screenshot";
 import {
-    payWithTestCard,
+    fillTestCard,
     submitPayment,
     waitForTestCheckout,
 } from "./helpers/stripeCheckout";
@@ -45,10 +46,14 @@ async function waitForImage(page: Page) {
 }
 
 async function waitForMockup(page: Page) {
+    const width = () =>
+        page.evaluate(() => document.documentElement.scrollWidth);
     await expect(page.getByRole("button", { name: "Buy now" })).toBeVisible({
         timeout: 60_000,
     });
     await waitForImage(page);
+    // Nothing may be wider than the phone's screen.
+    await expect.poll(width).toBeLessThanOrEqual(viewport.width);
 }
 
 async function buyAndConfirm(
@@ -57,11 +62,11 @@ async function buyAndConfirm(
     shots: { stripe: string; filled: string; done: string },
 ) {
     await page.getByRole("button", { name: "Buy now" }).click();
-    await waitForTestCheckout(page);
+    const form = await waitForTestCheckout(page);
     await shot(page, shots.stripe);
-    await payWithTestCard(page, country);
+    await fillTestCard(form, country);
     await shot(page, shots.filled);
-    await submitPayment(page);
+    await submitPayment(form);
     await page.waitForURL(/payment\/success/, { timeout: 60_000 });
     await expect(page.getByText("Your order has been confirmed!")).toBeVisible({
         timeout: 60_000,
@@ -105,7 +110,9 @@ test("GB: prompt to paid order, with a transparent AI design on a T shirt", asyn
 test("US: a mug can be bought in dollars", async ({ page, request }) => {
     const imageId = await createTestImage(request);
     await mockCountry(page, "US");
-    await page.goto(`/product/Mug?country=US&imageId=${imageId}`);
+    await page.goto(
+        buildProductHref({ productType: "Mug", country: "US", imageId }),
+    );
     await waitForMockup(page);
     await expect(page.getByText(/^\$\d+$/)).toBeVisible();
     await buyAndConfirm(page, "US", {
@@ -137,7 +144,11 @@ for (const country of ["GB", "US"] as const) {
             const imageId = await createTestImage(request);
             await mockCountry(page, country);
             await page.goto(
-                `/product/${encodeURIComponent(displayName)}?country=${country}&imageId=${imageId}`,
+                buildProductHref({
+                    productType: displayName,
+                    country,
+                    imageId,
+                }),
             );
             await waitForMockup(page);
             await shot(

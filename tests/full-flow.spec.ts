@@ -26,20 +26,22 @@ const { viewport, userAgent, deviceScaleFactor, isMobile, hasTouch } =
 test.use({ viewport, userAgent, deviceScaleFactor, isMobile, hasTouch });
 
 test.beforeEach(async () => {
-    test.setTimeout(180_000);
+    test.setTimeout(150_000);
     test.skip(!(await isPrintifyAuthorised()), PRINTIFY_SKIP_REASON);
 });
 
+test.afterEach(async ({ page }, testInfo) => {
+    if (testInfo.status === testInfo.expectedStatus) return;
+    if (page.isClosed()) return;
+    const name = testInfo.title.replace(/\W+/g, "-").slice(0, 30);
+    await shot(page, `9-failed-${name}`);
+});
+
+/** The image stays hidden until it has loaded. */
 async function waitForImage(page: Page) {
-    await page.waitForFunction(
-        () =>
-            Array.from(document.images).some(
-                (image) =>
-                    image.alt === "Product Image" && image.naturalWidth > 0,
-            ),
-        undefined,
-        { timeout: 45_000 },
-    );
+    await expect(page.getByAltText("Product Image").first()).toBeVisible({
+        timeout: 45_000,
+    });
 }
 
 async function waitForMockup(page: Page) {

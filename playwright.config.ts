@@ -12,6 +12,8 @@ export default defineConfig({
     forbidOnly: !!envServer.CI,
     /* Retry on CI only */
     retries: envServer.CI ? 1 : 0,
+    /* A broken flow fails everything the same slow way, so stop early. */
+    maxFailures: envServer.CI ? 4 : 0,
     /* Opt out of parallel tests on CI. */
     workers: 1,
     /* Reporter to use. See https://playwright.dev/docs/test-reporters */

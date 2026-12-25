@@ -2,12 +2,13 @@
 
 **AI Print Shop** (https://www.ai-print-shop.com): describe a design, AI generates it, mock it up on a product, pay with Stripe, Printify prints and ships. Built with Haffi. README.md is the public overview; this file is for agents. Keep it current: when a change makes anything here wrong, update it in the same commit.
 
-Next.js 15, React, TypeScript, Tailwind, Vercel AI SDK + AI Gateway (Gemini), Printify, Stripe, Resend, Vercel Postgres (Drizzle), Jest, Playwright.
+Next.js 15, React, TypeScript, Tailwind, Vercel AI SDK + AI Gateway (Gemini, plus OpenAI for transparent images only), Printify, Stripe, Resend, Vercel Postgres (Drizzle), Jest, Playwright.
 
 ## Where things live
 
 - `app/`: pages and API routes (`app/api/webhooks/pi_success` is the Stripe webhook, the only path that sends an order to Printify).
 - `lib/`: pricing (profit check per variant), currency, AI prompt screening and image models, Printify and Stripe clients, email.
+- `lib/ai/models.ts`: every AI model. Gemini does prompt screening and normal images. OpenAI is used only for transparent backgrounds, which Bilal agreed to on 25 Dec 2026. Ask him before using it for anything else.
 - `db/`: Drizzle schema and config. `tickets/`: open issues, one file each. `docs/`: diagrams and API notes.
 
 ## Commands

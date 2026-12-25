@@ -35,3 +35,7 @@ Applies to any agent (Claude Code, Antigravity, others). The owner works from a 
 - **New chat** for each unrelated feature or when context is large: save a handoff prompt in `docs/` and give it in one line.
 - **Finished work** ends with: the live or preview link, one phone-sized screenshot of what changed (if visual), 1-3 bullets on what changed from the user's view, 1-2 follow-up ideas, and the rough session cost if the tool can tell.
 - Short answers, no em dashes, no ASCII diagrams. Never spoil films, TV or sport. Setup steps for the owner: numbered, a direct link for every step, only the ones an agent can't do.
+
+## Analytics
+
+- **Visitor counts:** Vercel Web Analytics via `SiteAnalytics` in the root layout. `lib/analyticsUrl.ts` strips queries and ids from every URL first: extend it when a new route has an id or secret in its path.

@@ -2,6 +2,14 @@ import { generateText } from "ai";
 import { IMAGE_MODEL } from "@/lib/ai/models";
 
 /**
+ * Never name a product or say the image will be printed: the model then draws
+ * the product itself, e.g. a T-shirt wearing the design.
+ */
+export function buildImagePrompt(prompt: string): string {
+    return `Create one square (1:1) artwork. The scene fills the whole canvas edge to edge, right up to all four sides. Do not add borders, frames or text unless asked. Artwork description: ${prompt}`;
+}
+
+/**
  * Generates a square print design and returns it as base64 (no data: prefix).
  */
 export async function generateImageBase64(prompt: string): Promise<string> {
@@ -9,7 +17,7 @@ export async function generateImageBase64(prompt: string): Promise<string> {
 
     const result = await generateText({
         model: IMAGE_MODEL,
-        prompt: `Create a single square (1:1) image for printing on a T-shirt. Do not add borders, mockups or text unless asked. IMAGE PROMPT: ${prompt}`,
+        prompt: buildImagePrompt(prompt),
         providerOptions: {
             google: {
                 responseModalities: ["IMAGE"],

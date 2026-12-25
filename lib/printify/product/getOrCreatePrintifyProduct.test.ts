@@ -211,4 +211,32 @@ describe("getOrCreatePrintifyProduct", () => {
             expect.objectContaining({ printifyProductId: "prod_1" }),
         );
     });
+
+    it("recreates a cached product that belongs to another shop", async () => {
+        (getCachedPrintifyProduct as jest.Mock).mockResolvedValue({
+            printifyProductId: "other_shop",
+            position: "front",
+            scale: 0.7,
+            x: 0.5,
+            y: 0.5,
+        });
+        (retrieveAProduct as jest.Mock).mockRejectedValue(
+            new PrintifyApiError("GET", "/x", 400, { code: 8104 }),
+        );
+        (createPrintifyProduct as jest.Mock).mockResolvedValue(fakeProduct);
+
+        const result = await getOrCreatePrintifyProduct({
+            printifyImageId: "img_1",
+            blueprintId: 145,
+            printProviderId: 6,
+            catalogVariants,
+            prompt: "Neon tiger",
+            scale: 0.7,
+            x: 0.5,
+            y: 0.5,
+        });
+
+        expect(result).toBe(fakeProduct);
+        expect(deleteCachedPrintifyProduct).toHaveBeenCalledTimes(1);
+    });
 });

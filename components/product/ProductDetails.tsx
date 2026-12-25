@@ -55,19 +55,12 @@ export interface Placement {
     y: number;
 }
 
-const DEFAULT_PLACEMENT: Placement = {
-    position: "front",
-    scale: 0.7,
-    x: 0.5,
-    y: 0.5,
-};
-
-function isDefaultPlacement(placement: Placement, defaultPosition: string) {
+function placementsMatch(a: Placement, b: Placement) {
     return (
-        placement.position === defaultPosition &&
-        Math.abs(placement.scale - DEFAULT_PLACEMENT.scale) < 0.001 &&
-        Math.abs(placement.x - DEFAULT_PLACEMENT.x) < 0.001 &&
-        Math.abs(placement.y - DEFAULT_PLACEMENT.y) < 0.001
+        a.position === b.position &&
+        Math.abs(a.scale - b.scale) < 0.001 &&
+        Math.abs(a.x - b.x) < 0.001 &&
+        Math.abs(a.y - b.y) < 0.001
     );
 }
 
@@ -78,6 +71,7 @@ export function ProductDetails({
     pricesByVariantId,
     availablePositions,
     initialPlacement,
+    defaultScale,
     productType,
 }: {
     retrievedProduct: RetrieveProductResponse;
@@ -86,6 +80,7 @@ export function ProductDetails({
     pricesByVariantId: Record<number, number>;
     availablePositions: string[];
     initialPlacement: Placement;
+    defaultScale: number;
     productType: DisplayName;
 }) {
     const [checkoutLoading, setCheckoutLoading] = useState(false);
@@ -304,6 +299,12 @@ export function ProductDetails({
     const defaultPosition = availablePositions.includes("front")
         ? "front"
         : (availablePositions[0] ?? "front");
+    const defaultPlacement: Placement = {
+        position: defaultPosition,
+        scale: defaultScale,
+        x: 0.5,
+        y: 0.5,
+    };
 
     const currentProductPath = buildProductPath(
         selectedOptions,
@@ -517,19 +518,13 @@ export function ProductDetails({
                                 <span>Updating mockups...</span>
                             </div>
                         )}
-                        {!isDefaultPlacement(
-                            draftPlacement,
-                            defaultPosition,
-                        ) && (
+                        {!placementsMatch(draftPlacement, defaultPlacement) && (
                             <Button
                                 variant="outline"
                                 className="w-full"
                                 disabled={placementUpdating}
                                 onClick={() => {
-                                    commitPlacement({
-                                        ...DEFAULT_PLACEMENT,
-                                        position: defaultPosition,
-                                    });
+                                    commitPlacement(defaultPlacement);
                                 }}
                             >
                                 Reset placement

@@ -5,7 +5,7 @@ import {
 } from "@/db/printifyProduct";
 import { RetrieveProductResponse } from "@/interfaces/PrintifyTypes";
 import { Variant } from "@/interfaces/Printify/Variant";
-import { PrintifyApiError } from "../client";
+import { isMissingProductError } from "../client";
 import {
     getAvailablePositions,
     resolveValidPosition,
@@ -99,7 +99,7 @@ export async function getOrCreatePrintifyProduct({
             });
             return updated;
         } catch (error) {
-            if (error instanceof PrintifyApiError && error.status === 404) {
+            if (isMissingProductError(error)) {
                 console.warn({
                     msg: "Cached Printify product missing, recreating",
                     printifyProductId: cached.printifyProductId,

@@ -15,6 +15,18 @@ export class PrintifyApiError extends Error {
     }
 }
 
+const WRONG_SHOP_CODE = 8104;
+
+/** True when the product was deleted, or belongs to another Printify shop. */
+export function isMissingProductError(error: unknown): boolean {
+    return (
+        error instanceof PrintifyApiError &&
+        (error.status === 404 ||
+            (error.body as { code?: number } | undefined)?.code ===
+                WRONG_SHOP_CODE)
+    );
+}
+
 /**
  * Calls the Printify API and returns parsed JSON. Throws PrintifyApiError on a
  * non-2xx response. Never log `init.headers`: it holds the API token.

@@ -1,3 +1,4 @@
+import { Variant } from "@/interfaces/Printify/Variant";
 import { DisplayName } from "@/lib/printify/productsData";
 
 export function getDefaultOptionsForProduct(
@@ -21,6 +22,33 @@ export function getDefaultOptionsForProduct(
         default:
             return {};
     }
+}
+
+const CLOTHING: DisplayName[] = [
+    "T Shirt",
+    "Hoodie",
+    "Sweatshirt",
+    "Baseball Tee",
+];
+const MAX_CLOTHING_SCALE = 0.9;
+
+/**
+ * Largest size that shows a whole square design. Printify's scale is a share of
+ * the print area's width, so on wide, short areas (hoodie front, mug) anything
+ * above height / width gets cut off. Steps of 0.1, like the size slider.
+ */
+export function getDefaultScale(
+    productType: DisplayName,
+    catalogVariants: Variant[],
+    position: string,
+): number {
+    const max = CLOTHING.includes(productType) ? MAX_CLOTHING_SCALE : 1;
+    const area = catalogVariants
+        .flatMap((variant) => variant.placeholders ?? [])
+        .find((placeholder) => placeholder.position === position);
+    if (!area?.width || !area?.height) return 0.7;
+    const fit = Math.min(max, area.height / area.width);
+    return Math.max(0.1, Math.floor(fit * 10 + 1e-6) / 10);
 }
 
 export function buildProductHref({

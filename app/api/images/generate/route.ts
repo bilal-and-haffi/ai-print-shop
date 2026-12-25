@@ -7,7 +7,11 @@ import { envServer } from "@/lib/env/server";
 import { generateImageBase64 } from "@/lib/images/generateImage";
 import { postBase64ImageToPrintify } from "@/lib/printify/postBase64ImageToPrintify";
 import { postUrlImageToPrintify } from "@/lib/printify/postImageToPrintify";
-import { locationOptions, styleOptions } from "@/lib/prompts/options";
+import {
+    backgroundOptions,
+    locationOptions,
+    styleOptions,
+} from "@/lib/prompts/options";
 import { verifyNotBot } from "@/lib/security/botId";
 import {
     consumeImageGenerationQuota,
@@ -30,6 +34,7 @@ const generateImageSchema = z.object({
         .max(1000, "Prompt is too long"),
     style: z.enum(styleOptions).default("None"),
     location: z.enum(locationOptions).default("None"),
+    background: z.enum(backgroundOptions).default("Full scene"),
     country: z.enum(["GB", "US"]).default("GB"),
 });
 
@@ -57,7 +62,7 @@ export async function POST(request: NextRequest) {
         );
     }
 
-    const { prompt, style, location } = parsed.data;
+    const { prompt, style, location, background } = parsed.data;
     const isTestPrompt =
         prompt === "test prompt" && envServer.VERCEL_ENV !== "production";
 
@@ -82,6 +87,7 @@ export async function POST(request: NextRequest) {
     const concatenatedPrompt = addOptionsToPrompt({
         style,
         location,
+        background,
         decodedPrompt: prompt,
     });
 

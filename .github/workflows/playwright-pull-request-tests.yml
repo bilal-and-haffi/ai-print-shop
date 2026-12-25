@@ -44,3 +44,16 @@ jobs:
               run: npm run e2e:install
             - name: Run Playwright tests
               run: npm run e2e:ci
+            - name: Print screenshots to the log
+              if: always()
+              run: node scripts/print-e2e-screenshots.mjs
+            - name: Upload screenshots and report
+              if: always()
+              uses: actions/upload-artifact@v4
+              with:
+                  name: e2e-screenshots
+                  path: |
+                      e2e-screenshots/
+                      playwright-report/
+                  retention-days: 14
+                  if-no-files-found: ignore

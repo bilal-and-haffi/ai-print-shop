@@ -8,6 +8,7 @@ import {
     RetrieveProductResponse,
 } from "@/interfaces/PrintifyTypes";
 import { printifyFetch, shopPath } from "./client";
+import { getTestOrderDetails, isTestOrderId } from "./testOrder";
 import { Variant } from "@/interfaces/Printify/Variant";
 
 export async function createPrintifyOrderForExistingProduct(
@@ -40,6 +41,9 @@ export async function retrieveAProduct(product_id: string) {
 }
 
 export async function getOrderDetails(orderId: string) {
+    if (isTestOrderId(orderId)) {
+        return getTestOrderDetails(orderId) as PrintifyOrderResponse;
+    }
     return printifyFetch<PrintifyOrderResponse>(
         shopPath(`/orders/${orderId}.json`),
     );

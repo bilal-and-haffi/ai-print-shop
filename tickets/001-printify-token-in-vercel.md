@@ -16,8 +16,8 @@
 image flow tests skipped silently. The workflow now takes `PRINTIFY_API_TOKEN` from
 the GitHub secret, and an empty token logs its own warning.
 
-The 16 happy-path checkout tests stay off unless `E2E_ALLOW_CHECKOUT=true`, because
-their webhook creates orders in the Printify shop. See ticket 002.
+The checkout tests run too. Orders paid with Stripe test money no longer reach
+Printify, see `lib/printify/testOrder.ts`.
 
 ## Replacing the token
 

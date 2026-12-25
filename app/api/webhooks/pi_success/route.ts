@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import Stripe from "stripe";
 import { createPrintifyOrderForExistingProduct } from "@/lib/printify/service";
+import { getTestOrderId } from "@/lib/printify/testOrder";
 import { LineItemBase } from "@/interfaces/PrintifyTypes";
 import { getCountry } from "@/lib/postcode/getCountry";
 import { getOrderById, updateOrderStatus } from "@/db/order";
@@ -120,6 +121,20 @@ export async function POST(request: NextRequest) {
             internalOrderId,
             status: "payment_received",
         });
+
+        if (!paymentIntent.livemode) {
+            const printifyOrderId = getTestOrderId(internalOrderId);
+            console.log({
+                msg: "Paid with test money, not ordering from Printify",
+                printifyOrderId,
+            });
+            await updateOrderStatus({
+                internalOrderId,
+                status: "ordered",
+                printifyOrderId,
+            });
+            return NextResponse.json({ message: "test order" });
+        }
 
         const line_items: LineItemBase[] = [
             {

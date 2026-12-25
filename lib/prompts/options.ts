@@ -19,5 +19,8 @@ export const locationOptions = [
     "Urban",
 ] as const;
 
+export const backgroundOptions = ["Full scene", "Transparent"] as const;
+
 export type StyleOption = (typeof styleOptions)[number];
 export type LocationOption = (typeof locationOptions)[number];
+export type BackgroundOption = (typeof backgroundOptions)[number];

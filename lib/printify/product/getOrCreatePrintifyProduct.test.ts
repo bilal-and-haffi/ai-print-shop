@@ -133,6 +133,11 @@ describe("getOrCreatePrintifyProduct", () => {
             y: 0.5,
         });
         const updatedProduct = { ...fakeProduct, updated_at: "now" };
+        // 999 is a variant Printify added by itself.
+        (retrieveAProduct as jest.Mock).mockResolvedValue({
+            ...fakeProduct,
+            variants: [...fakeProduct.variants, { id: 999 }],
+        });
         (updatePrintifyProductPlacement as jest.Mock).mockResolvedValue(
             updatedProduct,
         );
@@ -153,7 +158,7 @@ describe("getOrCreatePrintifyProduct", () => {
         expect(updatePrintifyProductPlacement).toHaveBeenCalledWith({
             productId: "prod_1",
             printifyImageId: "img_1",
-            variantIds: [101],
+            variantIds: [101, 999],
             position: "back",
             scale: 0.9,
             x: 0.4,

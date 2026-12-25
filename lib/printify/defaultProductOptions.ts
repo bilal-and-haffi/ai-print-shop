@@ -14,7 +14,7 @@ export function getDefaultOptionsForProduct(
         case "Phone Case":
             return { size: "iPhone 15", surface: "Matte" };
         case "Poster":
-            return { size: "10″ x 8″ (Horizontal)", paper: "Matte" };
+            return { size: "10″ x 8″ (Horizontal)", paper: "Fine Art" };
         case "T Shirt":
         case "Hoodie":
         case "Sweatshirt":

@@ -29,8 +29,8 @@ async function findForm(page: Page): Promise<Frame> {
 export async function waitForTestCheckout(page: Page): Promise<Frame> {
     await page.waitForURL(/checkout\.stripe\.com/, { timeout: 45_000 });
     expect(page.url(), "Stripe must be in test mode").toContain("cs_test_");
-    // Stripe draws the form too narrow at phone size in a test browser.
-    await page.setViewportSize({ width: 1100, height: 1100 });
+    // Same phone width, but tall enough to show the whole form.
+    await page.setViewportSize({ width: 412, height: 1900 });
     const form = await findForm(page);
     await expect(form.locator(EMAIL)).toBeVisible({ timeout: 20_000 });
     return form;

@@ -22,9 +22,9 @@ import {
 } from "./helpers/stripeCheckout";
 
 // Customers mostly come from phones, so that is what the screenshots show.
-// `isMobile` stays off: Stripe's iframe is drawn too narrow with it.
+// Pixel density stays at 1: Chromium draws Stripe's iframe too small above it.
 const { viewport, userAgent, hasTouch } = devices["Pixel 7"];
-test.use({ viewport, userAgent, hasTouch, deviceScaleFactor: 2 });
+test.use({ viewport, userAgent, hasTouch, deviceScaleFactor: 1 });
 
 test.beforeEach(async () => {
     test.setTimeout(150_000);

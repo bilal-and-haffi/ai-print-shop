@@ -1,6 +1,18 @@
 import { and, eq } from "drizzle-orm";
 import { client, dbClient } from "@/db/client";
 import { printifyProductsTable } from "@/db/schema";
+import { envServer } from "@/lib/env/server";
+
+/**
+ * Previews, CI and production share this table but use different Printify
+ * shops, and a product only exists in the shop that made it. Everything except
+ * production stores its rows under a shop prefix so they never mix.
+ */
+export function getCacheKey(printifyImageId: string): string {
+    return envServer.VERCEL_ENV === "production"
+        ? printifyImageId
+        : `shop-${envServer.SHOP_ID}:${printifyImageId}`;
+}
 
 export type PrintifyProductCacheRow = typeof printifyProductsTable.$inferSelect;
 
@@ -53,7 +65,10 @@ export async function getCachedPrintifyProduct({
         .from(printifyProductsTable)
         .where(
             and(
-                eq(printifyProductsTable.printifyImageId, printifyImageId),
+                eq(
+                    printifyProductsTable.printifyImageId,
+                    getCacheKey(printifyImageId),
+                ),
                 eq(printifyProductsTable.blueprintId, blueprintId),
                 eq(printifyProductsTable.printProviderId, printProviderId),
             ),
@@ -85,7 +100,7 @@ export async function upsertCachedPrintifyProduct({
     await dbClient
         .insert(printifyProductsTable)
         .values({
-            printifyImageId,
+            printifyImageId: getCacheKey(printifyImageId),
             blueprintId,
             printProviderId,
             printifyProductId,
@@ -126,7 +141,10 @@ export async function deleteCachedPrintifyProduct({
         .delete(printifyProductsTable)
         .where(
             and(
-                eq(printifyProductsTable.printifyImageId, printifyImageId),
+                eq(
+                    printifyProductsTable.printifyImageId,
+                    getCacheKey(printifyImageId),
+                ),
                 eq(printifyProductsTable.blueprintId, blueprintId),
                 eq(printifyProductsTable.printProviderId, printProviderId),
             ),

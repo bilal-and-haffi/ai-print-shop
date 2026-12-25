@@ -182,7 +182,9 @@ const productData: PrintifyProductsData[] = [
         country: "US",
     },
     {
-        enabled: true,
+        // Dec 2026: Printify dropped this from every US provider. The only one
+        // left is in the UK and charges $37 shipping to the US.
+        enabled: false,
         name: "Unisex 3\\4 Sleeve Baseball Tee",
         displayName: "Baseball Tee",
         blueprintId: blueprintIds.baseballTee,

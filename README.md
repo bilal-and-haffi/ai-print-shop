@@ -31,7 +31,7 @@ Next.js 15 · React · TypeScript · Tailwind CSS · Vercel AI SDK + AI Gateway 
 - **Swappable models.** Models are called through the Vercel AI Gateway and set by environment variable (`AI_PROMPT_CHECK_MODEL`, `AI_IMAGE_MODEL`), so a model can be changed without a code change.
 - **Margins enforced in code.** Prices are worked out from Printify's base cost and shipping, converted with a live exchange rate, and checked for profit per variant (`lib/pricing`).
 - **Fulfilment on payment.** The Stripe webhook is the only path that sends an order to production, so an unpaid order is never printed.
-- **Tested.** Jest unit tests for pricing, currency, prompts and Printify calls, plus Playwright tests of the create and product flows on every pull request. The full checkout suite is opt-in (`E2E_ALLOW_CHECKOUT=true`) because it creates orders in Printify.
+- **Tested.** Jest unit tests for pricing, currency, prompts and Printify calls, plus a Playwright run on every pull request that goes from prompt to paid order on a phone-sized screen and saves screenshots of each step.
 
 Built with [Haffi](https://github.com/haffi96).
 

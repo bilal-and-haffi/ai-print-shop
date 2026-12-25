@@ -13,6 +13,7 @@ import { getGBPToUSDRate } from "@/lib/currency/getGBPToUSDRate";
 import { computeSellingPriceFromInputs } from "@/lib/pricing/calculateVariantPrice";
 import { fetchProductVariants } from "@/lib/printify/fetchProductVariants";
 import { getOrCreatePrintifyProduct } from "@/lib/printify/product/getOrCreatePrintifyProduct";
+import { getDefaultScale } from "@/lib/printify/defaultProductOptions";
 import {
     DisplayName,
     getEnabledProductsForCountry,
@@ -72,7 +73,6 @@ export default async function ProductTypePage({
         return <CountryPicker />;
     }
 
-    const scale = parsePlacementNumber(rawScale, 0.7);
     const x = parsePlacementNumber(rawX, 0.5);
     const y = parsePlacementNumber(rawY, 0.5);
 
@@ -117,6 +117,12 @@ export default async function ProductTypePage({
 
     const availablePositions = getAvailablePositions(catalogVariants);
     const resolvedPosition = resolveValidPosition(position, availablePositions);
+    const defaultScale = getDefaultScale(
+        displayName,
+        catalogVariants,
+        resolvedPosition,
+    );
+    const scale = parsePlacementNumber(rawScale, defaultScale);
 
     const product = await getOrCreatePrintifyProduct({
         printifyImageId: imageId,
@@ -170,6 +176,7 @@ export default async function ProductTypePage({
                     x,
                     y,
                 }}
+                defaultScale={defaultScale}
                 productType={displayName}
             />
         </>

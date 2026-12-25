@@ -21,7 +21,11 @@ import {
 } from "@/components/ui/dialog";
 import { sample } from "lodash";
 import { Loader2 } from "lucide-react";
-import { locationOptions, styleOptions } from "@/lib/prompts/options";
+import {
+    backgroundOptions,
+    locationOptions,
+    styleOptions,
+} from "@/lib/prompts/options";
 
 const FormSchema = z.object({
     style: z.enum(styleOptions),
@@ -50,6 +54,7 @@ export function ImageGenerationForm({
 
     const [style, setStyle] = useState<string>(styleOptions[0]);
     const [location, setLocation] = useState<string>(locationOptions[0]);
+    const [background, setBackground] = useState<string>(backgroundOptions[0]);
 
     const formFields = [
         {
@@ -63,6 +68,12 @@ export function ImageGenerationForm({
             options: locationOptions,
             set: setLocation,
             value: location,
+        },
+        {
+            name: "Background",
+            options: backgroundOptions,
+            set: setBackground,
+            value: background,
         },
     ];
 
@@ -81,6 +92,7 @@ export function ImageGenerationForm({
                     prompt: promptValue,
                     style,
                     location,
+                    background,
                     country: country || "GB",
                 }),
             });

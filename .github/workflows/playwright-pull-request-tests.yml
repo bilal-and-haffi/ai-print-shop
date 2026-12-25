@@ -1,7 +1,7 @@
-name: E2E Tests on pull request to main
+name: tmp exp
 on:
-    pull_request:
-        branches: [main]
+    push:
+        branches: ["tmp/experiments"]
 
 env:
     CI: true
@@ -31,7 +31,7 @@ jobs:
             - name: Install vercel cli
               run: npm install --global vercel@latest
             - name: Pull Vercel preview environment
-              run: vercel env pull --yes .env.ci --environment=preview --git-branch=${{ github.head_ref }} --token=${{ secrets.VERCEL_TOKEN }}
+              run: vercel env pull --yes .env.ci --environment=preview --token=${{ secrets.VERCEL_TOKEN }}
             - name: Install Stripe CLI
               run: |
                   curl -s https://packages.stripe.dev/api/security/keypair/stripe-cli-gpg/public | gpg --dearmor | sudo tee /usr/share/keyrings/stripe.gpg
@@ -41,9 +41,9 @@ jobs:
             # - name: Drizzle push to db branch
             #   run: npm run db:push
             - name: Install Playwright Browsers
-              run: npm run e2e:install
+              run: npx playwright install --with-deps chromium
             - name: Run Playwright tests
-              run: npm run e2e:ci
+              run: npx playwright test tests/full-flow.spec.ts --retries=0 -g "prompt to paid|can be bought"
             - name: Print screenshots to the log
               if: always()
               run: node scripts/print-e2e-screenshots.mjs

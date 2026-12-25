@@ -5,12 +5,8 @@ import {
 } from "@/db/printifyProduct";
 import { RetrieveProductResponse } from "@/interfaces/PrintifyTypes";
 import { Variant } from "@/interfaces/Printify/Variant";
-import { PrintifyApiError } from "../client";
-import {
-    getAvailablePositions,
-    resolveValidPosition,
-    selectProductVariants,
-} from "../selectVariants";
+import { isMissingProductError } from "../client";
+import { getAvailablePositions, resolveValidPosition } from "../selectVariants";
 import { retrieveAProduct } from "../service";
 import { createPrintifyProduct } from "./createPrintifyProduct";
 import { updatePrintifyProductPlacement } from "./updatePrintifyProductPlacement";
@@ -75,9 +71,10 @@ export async function getOrCreatePrintifyProduct({
                 return await retrieveAProduct(cached.printifyProductId);
             }
 
-            const variantIds = selectProductVariants(catalogVariants).map(
-                (v) => v.id,
-            );
+            // Printify adds variants we didn't ask for, and rejects an update
+            // that leaves any of the product's variants out.
+            const product = await retrieveAProduct(cached.printifyProductId);
+            const variantIds = product.variants.map((v) => v.id);
             const updated = await updatePrintifyProductPlacement({
                 productId: cached.printifyProductId,
                 printifyImageId,
@@ -99,7 +96,7 @@ export async function getOrCreatePrintifyProduct({
             });
             return updated;
         } catch (error) {
-            if (error instanceof PrintifyApiError && error.status === 404) {
+            if (isMissingProductError(error)) {
                 console.warn({
                     msg: "Cached Printify product missing, recreating",
                     printifyProductId: cached.printifyProductId,

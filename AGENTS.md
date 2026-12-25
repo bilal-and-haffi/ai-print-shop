@@ -22,7 +22,19 @@ npm run build
 npm run e2e:headless # Playwright
 ```
 
-CI (`.github/workflows/`) runs lint, Prettier, build, Jest and Playwright on PRs to `main`. Run lint, fmt, test and build before committing. The checkout E2E tests only run with `E2E_ALLOW_CHECKOUT=true` because they create Printify orders.
+CI (`.github/workflows/`) runs lint, Prettier, build, Jest and Playwright on PRs to `main`. Run lint, fmt, test and build before committing.
+
+### Checking the whole flow
+
+`tests/full-flow.spec.ts` runs on every PR: prompt, AI image, product, Stripe test payment, confirmation, plus every product in GB and US. To look at what a customer sees:
+
+```bash
+scripts/get-e2e-screenshots.sh <playwright-run-id>   # writes e2e-screenshots/sheet-N.jpg
+```
+
+- The same screenshots, full size, are in the run's `e2e-screenshots` artifact.
+- An order paid with Stripe test money (`livemode: false`) never reaches Printify. Keep it that way: the shop's approval settings could print it.
+- Automated browsers can't use the live site: BotID blocks them on purpose. Check that by hand after a risky change.
 
 ## Deploys
 

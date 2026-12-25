@@ -133,6 +133,11 @@ describe("getOrCreatePrintifyProduct", () => {
             y: 0.5,
         });
         const updatedProduct = { ...fakeProduct, updated_at: "now" };
+        // 999 is a variant Printify added by itself.
+        (retrieveAProduct as jest.Mock).mockResolvedValue({
+            ...fakeProduct,
+            variants: [...fakeProduct.variants, { id: 999 }],
+        });
         (updatePrintifyProductPlacement as jest.Mock).mockResolvedValue(
             updatedProduct,
         );
@@ -153,7 +158,7 @@ describe("getOrCreatePrintifyProduct", () => {
         expect(updatePrintifyProductPlacement).toHaveBeenCalledWith({
             productId: "prod_1",
             printifyImageId: "img_1",
-            variantIds: [101],
+            variantIds: [101, 999],
             position: "back",
             scale: 0.9,
             x: 0.4,
@@ -210,5 +215,33 @@ describe("getOrCreatePrintifyProduct", () => {
         expect(upsertCachedPrintifyProduct).toHaveBeenCalledWith(
             expect.objectContaining({ printifyProductId: "prod_1" }),
         );
+    });
+
+    it("recreates a cached product that belongs to another shop", async () => {
+        (getCachedPrintifyProduct as jest.Mock).mockResolvedValue({
+            printifyProductId: "other_shop",
+            position: "front",
+            scale: 0.7,
+            x: 0.5,
+            y: 0.5,
+        });
+        (retrieveAProduct as jest.Mock).mockRejectedValue(
+            new PrintifyApiError("GET", "/x", 400, { code: 8104 }),
+        );
+        (createPrintifyProduct as jest.Mock).mockResolvedValue(fakeProduct);
+
+        const result = await getOrCreatePrintifyProduct({
+            printifyImageId: "img_1",
+            blueprintId: 145,
+            printProviderId: 6,
+            catalogVariants,
+            prompt: "Neon tiger",
+            scale: 0.7,
+            x: 0.5,
+            y: 0.5,
+        });
+
+        expect(result).toBe(fakeProduct);
+        expect(deleteCachedPrintifyProduct).toHaveBeenCalledTimes(1);
     });
 });

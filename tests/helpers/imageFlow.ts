@@ -39,14 +39,6 @@ export function isPrintifyAuthorised(): Promise<boolean> {
 export const PRINTIFY_SKIP_REASON =
     "PRINTIFY_API_TOKEN is missing or rejected, see tickets/001-printify-token-in-vercel.md";
 
-/**
- * The happy path pays with a Stripe test card, and the webhook then creates an
- * order in the Printify shop. Opt in with E2E_ALLOW_CHECKOUT=true.
- */
-export const CHECKOUT_ALLOWED = process.env.E2E_ALLOW_CHECKOUT === "true";
-export const CHECKOUT_SKIP_REASON =
-    "Creates orders in Printify; set E2E_ALLOW_CHECKOUT=true to run";
-
 /** Pretend the visitor is in the given country (SSR header + /api/country). */
 export async function mockCountry(page: Page, country: string) {
     await page.route("**/*", (route) => {

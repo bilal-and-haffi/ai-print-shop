@@ -72,13 +72,3 @@ export function getSwatch(name: string, hexCodes?: string[]): string[] {
         .map((part) => HEX_BY_NAME[part.trim().toLowerCase()]);
     return named.every(Boolean) ? named.slice(0, 2) : [];
 }
-
-/** True when any part is so light that a blue background would tint it. */
-export function isLightSwatch(swatch: string[]): boolean {
-    return swatch.some((hex) => {
-        const [r, g, b] = [1, 3, 5].map((i) =>
-            parseInt(hex.slice(i, i + 2), 16),
-        );
-        return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255 > 0.72;
-    });
-}

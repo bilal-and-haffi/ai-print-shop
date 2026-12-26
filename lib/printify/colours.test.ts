@@ -1,5 +1,5 @@
 import fixture from "@/fixtures/print-clever-t-shirt.json";
-import { getSwatch, isLightSwatch } from "./colours";
+import { getSwatch } from "./colours";
 
 describe("getSwatch", () => {
     it("prefers Printify's own hex codes", () => {
@@ -27,15 +27,4 @@ describe("getSwatch", () => {
         );
         expect(unknown).toEqual([]);
     });
-});
-
-describe("isLightSwatch", () => {
-    it.each(["White", "Ash", "Natural", "Black/ White", "Light Pink"])(
-        "%s needs the paler background",
-        (name) => expect(isLightSwatch(getSwatch(name))).toBe(true),
-    );
-    it.each(["Black", "Navy", "Red", "Sport Grey", "Galaxy Swirl"])(
-        "%s does not",
-        (name) => expect(isLightSwatch(getSwatch(name))).toBe(false),
-    );
 });

@@ -24,11 +24,7 @@ export function ImageNotFound({ country }: { country?: string }) {
             </CardContent>
             <CardFooter className="flex flex-col gap-4">
                 <Button asChild className="w-full">
-                    <Link
-                        href={
-                            country ? `/create?country=${country}` : "/create"
-                        }
-                    >
+                    <Link href={country ? `/?country=${country}` : "/"}>
                         Create a new design
                     </Link>
                 </Button>

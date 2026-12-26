@@ -16,7 +16,6 @@ test.beforeEach(async ({ page }) => {
 });
 
 const firstPhoto = (page: Page) => page.getByAltText("Product Image").first();
-const firstStage = (page: Page) => page.getByTestId("photo-stage").first();
 
 /** Share of the back photo that is the red of the test design. */
 const redOnTheBack = (page: Page) =>
@@ -39,17 +38,23 @@ const redOnTheBack = (page: Page) =>
         return red / (200 * 200);
     });
 
-test("light colours get the paler background", async ({ page, request }) => {
+test("a white product still blends into the background", async ({
+    page,
+    request,
+}) => {
     const imageId = await createTestImage(request);
     await page.goto(
         `/product/T%20Shirt?country=GB&imageId=${imageId}&size=L&color=Black`,
     );
     await expect(firstPhoto(page)).toBeVisible({ timeout: 45_000 });
-    await expect(firstStage(page)).not.toHaveClass(/glass-stage-pale/);
 
+    await page.getByRole("button", { name: "Colour: Black" }).click();
+    await shot(page, "5-0-colours");
     await page.getByRole("button", { name: "White", exact: true }).click();
-    await expect(page.getByText("White, delivery included")).toBeVisible();
-    await expect(firstStage(page)).toHaveClass(/glass-stage-pale/);
+    await page.getByRole("button", { name: "Done" }).click();
+    await expect(
+        page.getByRole("button", { name: "Colour: White" }),
+    ).toBeVisible();
     await expect(firstPhoto(page)).toHaveAttribute(
         "data-background",
         "blended",
@@ -71,6 +76,7 @@ test("the design can move to the back and be resized", async ({
     await expect(firstPhoto(page)).toBeVisible({ timeout: 45_000 });
 
     const updating = page.getByText("Updating mockups...");
+    await page.getByRole("button", { name: "Design: Front" }).click();
     await page.getByRole("button", { name: "Back", exact: true }).click();
     await expect(updating).toBeVisible();
     await expect(page.getByRole("button", { name: "Buy now" })).toBeDisabled();
@@ -83,8 +89,7 @@ test("the design can move to the back and be resized", async ({
     const redBefore = await redOnTheBack(page);
     await shot(page, "5-2-back");
 
-    await page.getByRole("button", { name: "Adjust" }).click();
-    await page.getByRole("slider", { name: /Scale/ }).press("ArrowLeft");
+    await page.getByRole("slider", { name: "Size" }).press("ArrowLeft");
     await expect(updating).toBeVisible();
     await expect(updating).toBeHidden({ timeout: 45_000 });
     await expect(page).toHaveURL(/position=back&scale=/);
@@ -99,6 +104,23 @@ test("the design can move to the back and be resized", async ({
     // Leave the shared product as other tests expect to find it.
     await page.getByRole("button", { name: "Front", exact: true }).click();
     await expect(updating).toBeHidden({ timeout: 45_000 });
+});
+
+test("switches product and size", async ({ page, request }) => {
+    const imageId = await createTestImage(request);
+    await page.goto(`/product/Hoodie?country=GB&imageId=${imageId}`);
+    await page.getByRole("button", { name: "Change product: Hoodie" }).click();
+    await page.getByRole("button", { name: "Phone case" }).click();
+    await page.waitForURL(/Phone%20Case/);
+    await page.getByRole("button", { name: "Size: iPhone 15" }).click();
+    await shot(page, "5-4-sizes");
+    await page
+        .getByRole("button", { name: "iPhone 15 Pro", exact: true })
+        .click();
+    await expect(
+        page.getByRole("button", { name: "Size: iPhone 15 Pro" }),
+    ).toBeVisible();
+    await expect(page).toHaveURL(/size=iPhone\+15\+Pro/);
 });
 
 test("Buy now and the price stay on screen", async ({ page, request }) => {

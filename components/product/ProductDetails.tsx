@@ -1,10 +1,10 @@
 "use client";
 
-import { ChevronLeft } from "lucide-react";
-import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
 import { capitalize } from "lodash";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { COUNTRIES_WE_SELL_IN } from "@/app/data/consts";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/use-toast";
@@ -15,8 +15,12 @@ import {
     RetrieveProductResponse,
 } from "@/interfaces/PrintifyTypes";
 import { photoUrlForPlacement } from "@/lib/images/photoUrlForPlacement";
-import { getSwatch, isLightSwatch } from "@/lib/printify/colours";
-import { DisplayName } from "@/lib/printify/productsData";
+import { buildProductHref } from "@/lib/printify/defaultProductOptions";
+import {
+    DisplayName,
+    getEnabledProductsForCountry,
+    PRODUCT_LABELS,
+} from "@/lib/printify/productsData";
 import {
     applyOptionChange,
     getCompatibleOptionValues,
@@ -31,16 +35,18 @@ import { SmallLoadingSpinner } from "../loading/SmallLoadingSpinner";
 import { PageShell } from "../PageShell";
 import { RegenerateImageButton } from "../RegenerateImageButton";
 import { SiteFooter } from "../SiteFooter";
-import { OptionPicker, pillClass } from "./OptionPicker";
-import { PlacementSliders } from "./PlacementSliders";
+import { OptionChoices, PlacementChoices, Swatch } from "./ChoiceEditors";
 import { ProductPhotos } from "./ProductPhotos";
-import { ProductSwitcher } from "./ProductSwitcher";
 
-/** Products that are white themselves, whatever colour their trim is. */
-const WHITE_PRODUCTS: DisplayName[] = ["Mug", "Poster", "Canvas", "Phone Case"];
+const PRODUCT_ROW = "product";
+const DESIGN_ROW = "design";
 
-const roundButton =
-    "glass-panel-solid flex h-11 w-11 items-center justify-center rounded-full border-glass-line bg-glass-solid p-0 hover:bg-accent";
+/** Plain dark icons on the light studio background. */
+const stageButton =
+    "grid h-11 w-11 place-items-center rounded-full text-[#14181c] hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#14181c] disabled:opacity-50";
+
+const rowButton =
+    "rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 export interface Placement {
     position: string;
@@ -89,24 +95,20 @@ export function ProductDetails({
         useState<Placement>(initialPlacement);
     const [placementUpdating, setPlacementUpdating] = useState(false);
 
-    const [adjusting, setAdjusting] = useState(false);
-
-    // The photo is sized to the room the panel leaves on a phone.
-    const stageRef = useRef<HTMLElement>(null);
-    const panelRef = useRef<HTMLDivElement>(null);
+    /** The row being changed. Its choices replace the list of rows. */
+    const [openRow, setOpenRow] = useState<string>();
+    const lastOpenRow = useRef<string>();
     useEffect(() => {
-        const panel = panelRef.current;
-        if (!panel) return;
-        const observer = new ResizeObserver(() => {
-            stageRef.current?.style.setProperty(
-                "--panel-height",
-                `${panel.offsetHeight}px`,
-            );
-        });
-        observer.observe(panel);
-        return () => observer.disconnect();
-    }, []);
+        // Keyboard and screen reader users return to the row they opened.
+        if (openRow) lastOpenRow.current = openRow;
+        else if (lastOpenRow.current) {
+            document
+                .getElementById(`row-${lastOpenRow.current}`)
+                ?.focus({ preventScroll: true });
+        }
+    }, [openRow]);
 
+    const router = useRouter();
     const { toast } = useToast();
     const { options } = retrievedProduct;
 
@@ -331,15 +333,11 @@ export function ProductDetails({
         if (type !== "color") continue;
         for (const { title, colors } of values) hexCodes[title] = colors;
     }
-    const colour = selectedOptions.color;
-    const pale =
-        WHITE_PRODUCTS.includes(productType) ||
-        (colour !== undefined &&
-            isLightSwatch(getSwatch(colour, hexCodes[colour])));
 
-    const pickers = optionTypes
+    const rows = optionTypes
         .map((type) => ({
-            type,
+            id: type,
+            label: type === "color" ? "Colour" : capitalize(type),
             values: getCompatibleOptionValues(
                 variants,
                 optionTypes,
@@ -347,164 +345,259 @@ export function ProductDetails({
                 type,
             ),
         }))
-        .sort(
-            (a, b) => Number(b.type === "color") - Number(a.type === "color"),
-        );
-    // Nothing to choose, so it is named under the title instead.
-    const fixedDetails = pickers
-        .filter(({ type, values }) => type !== "color" && values.length === 1)
-        .map(({ type, values }) => `${capitalize(type)} ${values[0]}`);
-    const summary = [colour, ...fixedDetails, "delivery included"]
-        .filter(Boolean)
-        .join(", ");
+        .filter(({ values }) => values.length > 0)
+        .sort((a, b) => Number(b.id === "color") - Number(a.id === "color"));
+    const openOption = rows.find(({ id }) => id === openRow);
+    const label = PRODUCT_LABELS[productType].one;
+    const openLabel =
+        openOption?.label ?? (openRow === DESIGN_ROW ? "Design" : "Product");
 
     return (
         <>
-            <main
-                ref={stageRef}
-                className="relative flex min-h-svh flex-col pt-[260px] split:flex-row split:items-center split:justify-end split:px-6 split:py-20"
-            >
-                <h1 className="sr-only">{productType}</h1>
-                <ProductPhotos
-                    images={photos}
-                    position={appliedPlacement.position}
-                    pale={pale}
-                />
-
-                <div className="pointer-events-none absolute inset-x-0 top-0 flex justify-between px-4 pt-4 split:px-6 [&>*]:pointer-events-auto">
-                    <Link
-                        href={`/create?country=${country}&prompt=${encodeURIComponent(prompt)}`}
-                        data-testid="Go back"
-                        aria-label="Edit prompt"
-                        title="Edit prompt"
-                        className={roundButton}
-                    >
-                        <ChevronLeft aria-hidden className="h-5 w-5" />
-                    </Link>
-                    <RegenerateImageButton
-                        prompt={prompt}
-                        country={country}
-                        className={roundButton}
+            <main className="flex min-h-svh flex-col split:flex-row">
+                <h1 className="sr-only">{label}</h1>
+                <div className="relative -mb-5 min-h-[300px] flex-1 split:mb-0">
+                    <ProductPhotos
+                        images={photos}
+                        position={appliedPlacement.position}
                     />
+                    <div className="pointer-events-none absolute inset-x-0 top-0 flex justify-between px-2 pt-2 split:px-4 split:pt-4 [&>*]:pointer-events-auto">
+                        <Link
+                            href={`/?country=${country}&prompt=${encodeURIComponent(prompt)}`}
+                            data-testid="Go back"
+                            aria-label="Edit prompt"
+                            title="Edit prompt"
+                            className={stageButton}
+                        >
+                            <ChevronLeft
+                                aria-hidden
+                                className="h-6 w-6"
+                                strokeWidth={1.75}
+                            />
+                        </Link>
+                        <div className="flex">
+                            <RegenerateImageButton
+                                prompt={prompt}
+                                country={country}
+                                productType={productType}
+                                className={stageButton}
+                            />
+                            <SaveForLaterDialogueAndButton
+                                link={buildProductPath(
+                                    selectedOptions,
+                                    appliedPlacement,
+                                )}
+                                className={stageButton}
+                            />
+                        </div>
+                    </div>
+                    {placementUpdating && (
+                        <p
+                            role="status"
+                            className="absolute left-1/2 top-2 flex h-11 -translate-x-1/2 items-center whitespace-nowrap text-sm font-medium text-[#14181c] split:top-4"
+                        >
+                            Updating mockups...
+                        </p>
+                    )}
                 </div>
 
-                {placementUpdating && (
-                    <p
-                        role="status"
-                        className="glass-panel-solid absolute left-1/2 top-4 flex h-11 -translate-x-1/2 items-center whitespace-nowrap px-4 text-sm split:left-[34%]"
-                    >
-                        Updating mockups...
-                    </p>
-                )}
-
-                <div className="relative mx-auto mt-auto w-full max-w-[584px] px-3 pb-5 split:mx-0 split:mt-0 split:w-[400px] split:flex-shrink-0 split:p-0 split:lg:w-[440px]">
-                    <div
-                        ref={panelRef}
-                        className="glass-panel-solid flex flex-col gap-4 px-[18px] pt-5"
-                    >
-                        <div className="flex items-center justify-between gap-3">
-                            <div className="min-w-0">
-                                <ProductSwitcher
-                                    productType={productType}
-                                    imageId={printifyImageId}
-                                />
-                                <p className="-mt-1 text-sm text-muted-foreground first-letter:uppercase">
-                                    {summary}
+                <div className="relative rounded-t-[20px] bg-background px-5 pb-5 pt-5 split:flex split:w-[400px] split:flex-none split:flex-col split:justify-center split:rounded-none split:px-8 split:lg:w-[440px]">
+                    <div className="mx-auto w-full max-w-[560px]">
+                        <div className="flex items-start justify-between gap-4">
+                            <div>
+                                <button
+                                    type="button"
+                                    id={`row-${PRODUCT_ROW}`}
+                                    aria-label={`Change product: ${label}`}
+                                    aria-expanded={openRow === PRODUCT_ROW}
+                                    onClick={() =>
+                                        setOpenRow(
+                                            openRow === PRODUCT_ROW
+                                                ? undefined
+                                                : PRODUCT_ROW,
+                                        )
+                                    }
+                                    className={cn(
+                                        rowButton,
+                                        "-my-2 flex h-11 items-center gap-1 text-xl font-semibold tracking-[-0.01em]",
+                                    )}
+                                >
+                                    {label}
+                                    <ChevronRight
+                                        aria-hidden
+                                        className="h-4 w-4 rotate-90 text-muted-foreground"
+                                    />
+                                </button>
+                                <p className="mt-0.5 text-[13px] text-muted-foreground">
+                                    Delivery included
                                 </p>
                             </div>
                             {price && (
-                                <strong className="text-[28px] font-semibold tracking-[-0.03em]">
+                                <strong className="text-xl font-semibold tabular-nums leading-7">
                                     {price}
                                 </strong>
                             )}
                         </div>
 
                         {!selectedVariant && (
-                            <p role="alert" className="text-sm">
+                            <p role="alert" className="mt-3 text-sm">
                                 Sorry this combination of options is unavailable
                             </p>
                         )}
 
-                        {adjusting ? (
-                            <PlacementSliders
-                                placement={draftPlacement}
-                                disabled={placementUpdating}
-                                onDraft={setDraftPlacement}
-                                onCommit={commitPlacement}
-                                isDefault={placementsMatch(
-                                    draftPlacement,
-                                    defaultPlacement,
+                        {openRow ? (
+                            <div className="mt-3">
+                                <div className="mb-1 flex h-11 items-center justify-between text-[15px]">
+                                    <span>
+                                        {openLabel}
+                                        {openRow === "color" && (
+                                            <span className="ml-2 text-muted-foreground">
+                                                {selectedOptions.color}
+                                            </span>
+                                        )}
+                                    </span>
+                                    <button
+                                        type="button"
+                                        autoFocus
+                                        onClick={() => setOpenRow(undefined)}
+                                        className={cn(
+                                            rowButton,
+                                            "-mr-3 h-11 px-3 font-medium text-primary",
+                                        )}
+                                    >
+                                        Done
+                                    </button>
+                                </div>
+                                {openRow === PRODUCT_ROW && (
+                                    <OptionChoices
+                                        type={PRODUCT_ROW}
+                                        label="Product"
+                                        values={getEnabledProductsForCountry(
+                                            country,
+                                        ).map(
+                                            ({ displayName }) =>
+                                                PRODUCT_LABELS[displayName].one,
+                                        )}
+                                        selected={label}
+                                        hexCodes={{}}
+                                        onChange={(value) => {
+                                            const next =
+                                                getEnabledProductsForCountry(
+                                                    country,
+                                                ).find(
+                                                    ({ displayName }) =>
+                                                        PRODUCT_LABELS[
+                                                            displayName
+                                                        ].one === value,
+                                                )!;
+                                            setOpenRow(undefined);
+                                            if (
+                                                next.displayName !== productType
+                                            ) {
+                                                router.push(
+                                                    buildProductHref({
+                                                        productType:
+                                                            next.displayName,
+                                                        country,
+                                                        imageId:
+                                                            printifyImageId,
+                                                    }),
+                                                );
+                                            }
+                                        }}
+                                    />
                                 )}
-                                onReset={() =>
-                                    commitPlacement(defaultPlacement)
-                                }
-                            />
-                        ) : (
-                            pickers
-                                .filter(
-                                    ({ type, values }) =>
-                                        type === "color" || values.length > 1,
-                                )
-                                .map(({ type, values }) => (
-                                    <OptionPicker
-                                        key={type}
-                                        type={type}
-                                        values={values}
-                                        selected={selectedOptions[type]}
+                                {openOption && (
+                                    <OptionChoices
+                                        key={openOption.id}
+                                        type={openOption.id}
+                                        label={openOption.label}
+                                        values={openOption.values}
+                                        selected={
+                                            selectedOptions[openOption.id]
+                                        }
                                         hexCodes={hexCodes}
-                                        onChange={(value) =>
-                                            handleOptionChange(type, value)
+                                        onChange={(value) => {
+                                            handleOptionChange(
+                                                openOption.id,
+                                                value,
+                                            );
+                                            // Colours stay open to try a few.
+                                            if (openOption.id !== "color") {
+                                                setOpenRow(undefined);
+                                            }
+                                        }}
+                                    />
+                                )}
+                                {openRow === DESIGN_ROW && (
+                                    <PlacementChoices
+                                        placement={draftPlacement}
+                                        sides={
+                                            supportsFrontAndBack
+                                                ? ["front", "back"]
+                                                : []
+                                        }
+                                        disabled={placementUpdating}
+                                        isDefault={placementsMatch(
+                                            draftPlacement,
+                                            defaultPlacement,
+                                        )}
+                                        onDraft={setDraftPlacement}
+                                        onCommit={commitPlacement}
+                                        onReset={() =>
+                                            commitPlacement(defaultPlacement)
                                         }
                                     />
-                                ))
+                                )}
+                            </div>
+                        ) : (
+                            <div className="mt-2">
+                                {rows.map(({ id, label, values }) => (
+                                    <Row
+                                        key={id}
+                                        id={id}
+                                        label={label}
+                                        value={selectedOptions[id]}
+                                        // Nothing to choose between.
+                                        onOpen={
+                                            values.length > 1
+                                                ? () => setOpenRow(id)
+                                                : undefined
+                                        }
+                                    >
+                                        {id === "color" && (
+                                            <Swatch
+                                                name={selectedOptions[id] ?? ""}
+                                                hexCodes={
+                                                    hexCodes[
+                                                        selectedOptions[id]
+                                                    ]
+                                                }
+                                                className="h-[18px] w-[18px]"
+                                            />
+                                        )}
+                                    </Row>
+                                ))}
+                                <Row
+                                    id={DESIGN_ROW}
+                                    label="Design"
+                                    value={
+                                        supportsFrontAndBack
+                                            ? capitalize(
+                                                  appliedPlacement.position,
+                                              )
+                                            : "Size and position"
+                                    }
+                                    onOpen={() => setOpenRow(DESIGN_ROW)}
+                                />
+                            </div>
                         )}
 
-                        <div
-                            role="group"
-                            aria-label="Design position"
-                            className="grid auto-cols-fr grid-flow-col gap-2"
-                        >
-                            {supportsFrontAndBack &&
-                                ["front", "back"].map((position) => {
-                                    const selected =
-                                        draftPlacement.position === position;
-                                    return (
-                                        <button
-                                            key={position}
-                                            type="button"
-                                            aria-pressed={selected}
-                                            disabled={placementUpdating}
-                                            className={pillClass(selected)}
-                                            onClick={() => {
-                                                if (selected) return;
-                                                commitPlacement({
-                                                    ...draftPlacement,
-                                                    position,
-                                                });
-                                            }}
-                                        >
-                                            {capitalize(position)}
-                                        </button>
-                                    );
-                                })}
-                            <button
-                                type="button"
-                                aria-expanded={adjusting}
-                                className={cn(
-                                    pillClass(false),
-                                    adjusting && "ring-2 ring-primary",
-                                )}
-                                onClick={() => setAdjusting(!adjusting)}
-                            >
-                                {adjusting ? "Done" : "Adjust"}
-                            </button>
-                        </div>
-
                         {/* Sticks to the screen when the panel is taller. */}
-                        <div className="sticky bottom-0 -mx-[18px] flex gap-2 rounded-b-[27px] px-[18px] pb-[18px] [@media(max-height:640px)]:bg-card">
+                        <div className="sticky bottom-0 bg-background pb-1 pt-4">
                             <Button
                                 onClick={onClick}
-                                className="h-14 flex-1 rounded-2xl text-base font-bold"
+                                className="h-[52px] w-full rounded-xl text-base font-semibold"
                                 disabled={
                                     !price ||
                                     checkoutLoading ||
@@ -517,17 +610,58 @@ export function ProductDetails({
                                     "Buy now"
                                 )}
                             </Button>
-                            <SaveForLaterDialogueAndButton
-                                link={buildProductPath(
-                                    selectedOptions,
-                                    appliedPlacement,
-                                )}
-                            />
                         </div>
                     </div>
                 </div>
             </main>
             <SiteFooter />
         </>
+    );
+}
+
+function Row({
+    id,
+    label,
+    value,
+    onOpen,
+    children,
+}: {
+    id: string;
+    label: string;
+    value?: string;
+    onOpen?: () => void;
+    children?: React.ReactNode;
+}) {
+    const content = (
+        <>
+            <span className="text-muted-foreground">{label}</span>
+            <span className="flex min-w-0 items-center gap-2.5 font-medium">
+                {children}
+                <span className="truncate">{value}</span>
+                {onOpen && (
+                    <ChevronRight
+                        aria-hidden
+                        className="-mr-1 h-4 w-4 flex-none text-muted-foreground"
+                    />
+                )}
+            </span>
+        </>
+    );
+    const className =
+        "flex h-[54px] w-full items-center justify-between gap-4 border-b border-white/10 text-[15px]";
+    if (!onOpen) return <div className={className}>{content}</div>;
+    return (
+        <button
+            type="button"
+            id={`row-${id}`}
+            aria-label={`${label}: ${value}`}
+            onClick={onOpen}
+            className={cn(
+                className,
+                "focus-visible:rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+            )}
+        >
+            {content}
+        </button>
     );
 }

@@ -10,6 +10,21 @@ export type DisplayName =
     | "Sweatshirt"
     | "Poster";
 
+/** How a product's name is shown. DisplayName is also used in URLs. */
+export const PRODUCT_LABELS: Record<
+    DisplayName,
+    { one: string; many: string }
+> = {
+    "T Shirt": { one: "T-shirt", many: "T-shirts" },
+    Hoodie: { one: "Hoodie", many: "Hoodies" },
+    Mug: { one: "Mug", many: "Mugs" },
+    "Baseball Tee": { one: "Baseball tee", many: "Baseball tees" },
+    "Phone Case": { one: "Phone case", many: "Phone cases" },
+    Canvas: { one: "Canvas", many: "Canvases" },
+    Sweatshirt: { one: "Sweatshirt", many: "Sweatshirts" },
+    Poster: { one: "Poster", many: "Posters" },
+};
+
 interface PrintifyProductsData {
     enabled: boolean;
     country: "GB" | "US";

@@ -73,7 +73,7 @@ describe("product page", () => {
         const html = await render({ country: "GB", imageId: "nope" });
 
         expect(html).toContain("find that design");
-        expect(html).toContain('href="/create?country=GB"');
+        expect(html).toContain('href="/?country=GB"');
         expect(html).not.toContain("XXPromptXX");
         expect(fetchProductVariants).not.toHaveBeenCalled();
         expect(getProduct).not.toHaveBeenCalled();

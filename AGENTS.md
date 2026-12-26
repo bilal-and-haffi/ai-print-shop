@@ -28,7 +28,7 @@ CI (`.github/workflows/`) runs lint, Prettier, build, Jest and Playwright on PRs
 
 ### Checking the whole flow
 
-`tests/full-flow.spec.ts` runs on every PR: prompt, AI image, product, Stripe test payment, confirmation, plus every product in GB and US. To look at what a customer sees:
+`tests/full-flow.spec.ts` runs on every PR: prompt with AI image, product, Stripe test payment, confirmation, plus every product in GB and US. To look at what a customer sees:
 
 ```bash
 scripts/get-e2e-screenshots.sh <playwright-run-id>   # writes e2e-screenshots/sheet-N.jpg
@@ -56,9 +56,13 @@ Applies to any agent (Claude Code, Antigravity, others). The owner works from a 
 
 ## Design
 
-"Glass": dark only, Manrope, frosted panels, ice-blue buttons. Colours live in `app/globals.css` and `tailwind.config.ts`, not inline. Use the `split:` breakpoint for photo left, panel right.
+"Glass": dark only, Manrope, ice-blue main button, few controls on screen at once. Colours live in `app/globals.css` and `tailwind.config.ts`, not inline. Use the `split:` breakpoint for photo left, panel right.
 
-Product photos are multiplied onto a soft blue background so their white disappears. `lib/images/hasWhiteBackground.ts` reads each photo first, and any photo without white edges shows normally. Nothing between `.glass-stage` and the photo may create a stacking context. White and light products use `glass-stage-pale`. Printify keeps a photo's URL when the design moves, so `lib/images/photoUrlForPlacement.ts` adds the placement to it.
+The flow is home, then product: `components/DesignForm.tsx` makes the image and opens the product page. `/create` and `/image/:id` only redirect.
+
+- **Photos:** multiplied onto a grey `.studio` background so their white disappears. `lib/images/hasWhiteBackground.ts` reads each photo first, and any photo without white edges shows normally. Nothing between `.studio` and the photo may create a stacking context.
+- **Moved designs:** Printify keeps a photo's URL when the design moves, so `lib/images/photoUrlForPlacement.ts` adds the placement to it.
+- **Frames:** Gemini sometimes puts a white frame around a scene although the prompt says not to. `lib/images/removeFrame.ts` cuts it off.
 
 ## Analytics
 

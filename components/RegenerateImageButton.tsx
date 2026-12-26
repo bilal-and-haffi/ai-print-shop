@@ -1,25 +1,25 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { RefreshCw } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
 import { useToast } from "@/components/ui/use-toast";
+import { buildProductHref } from "@/lib/printify/defaultProductOptions";
+import { DisplayName } from "@/lib/printify/productsData";
 import { CountryCode } from "@/lib/stripe/createCheckoutSession";
+import { MakingOverlay } from "./MakingScreen";
 
+/** Makes a new design from the same prompt, on the same product. */
 export function RegenerateImageButton({
     prompt,
-    style = "None",
-    location = "None",
     country,
-    onGenerated,
+    productType,
     className,
 }: {
+    /** As stored, so it already holds the style and background. */
     prompt: string;
-    style?: string;
-    location?: string;
     country: CountryCode;
-    onGenerated?: (id: string) => void;
+    productType: DisplayName;
     className?: string;
 }) {
     const [isGenerating, setIsGenerating] = useState(false);
@@ -33,31 +33,29 @@ export function RegenerateImageButton({
             const response = await fetch("/api/images/generate", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                    prompt,
-                    style: style || "None",
-                    location: location || "None",
-                    country: country || "GB",
-                }),
+                body: JSON.stringify({ prompt, country }),
             });
             const data = await response.json().catch(() => ({}));
-            if (!response.ok || !data.id) {
-                toast({
-                    title: data.blocked
-                        ? "Prompt blocked"
-                        : "Couldn't generate image",
-                    description:
-                        data.reason ??
-                        data.error ??
-                        "Please try again in a moment.",
-                    variant: "destructive",
-                });
+            if (response.ok && data.id) {
+                router.push(
+                    buildProductHref({
+                        productType,
+                        country,
+                        imageId: data.id,
+                    }),
+                );
                 return;
             }
-            onGenerated?.(data.id);
-            router.push(
-                `/image/${data.id}?country=${country || "GB"}&style=${encodeURIComponent(style || "None")}&location=${encodeURIComponent(location || "None")}`,
-            );
+            toast({
+                title: data.blocked
+                    ? "Prompt blocked"
+                    : "Couldn't generate image",
+                description:
+                    data.reason ??
+                    data.error ??
+                    "Please try again in a moment.",
+                variant: "destructive",
+            });
         } catch (error) {
             console.error({ msg: "Regenerate image failed", error });
             toast({
@@ -65,24 +63,29 @@ export function RegenerateImageButton({
                 description: "Please try again in a moment.",
                 variant: "destructive",
             });
-        } finally {
-            setIsGenerating(false);
         }
+        setIsGenerating(false);
     }
 
     return (
-        <Button
-            type="button"
-            data-testid="Generate new image with same prompt button"
-            variant="outline"
-            aria-label="Try another version"
-            className={className}
-            onClick={handleRegenerate}
-            disabled={isGenerating}
-        >
-            <RefreshCw
-                className={`h-4 w-4 ${isGenerating ? "animate-spin" : ""}`}
-            />
-        </Button>
+        <>
+            <button
+                type="button"
+                data-testid="Generate new image with same prompt button"
+                aria-label="Try another version"
+                title="Try another version"
+                onClick={handleRegenerate}
+                disabled={isGenerating}
+                className={className}
+            >
+                <RefreshCw aria-hidden className="h-5 w-5" strokeWidth={1.75} />
+            </button>
+            {isGenerating && (
+                <MakingOverlay
+                    title="Making another version"
+                    estimatedTimeInMs={20_000}
+                />
+            )}
+        </>
     );
 }

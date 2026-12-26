@@ -30,7 +30,6 @@ const config = {
             colors: {
                 glass: {
                     panel: "var(--glass-panel)",
-                    solid: "var(--glass-panel-solid)",
                     line: "var(--glass-line)",
                     "line-strong": "var(--glass-line-strong)",
                     fill: "var(--glass-fill)",

@@ -30,7 +30,6 @@
 
         /* The glass itself */
         --glass-panel: rgba(14, 22, 31, 0.78);
-        --glass-panel-solid: rgba(12, 20, 29, 0.9);
         --glass-line: rgba(190, 220, 245, 0.22);
         --glass-line-strong: rgba(190, 220, 245, 0.45);
         --glass-fill: rgba(255, 255, 255, 0.07);
@@ -42,18 +41,12 @@
 }
 
 @layer components {
-    .glass-panel,
-    .glass-panel-solid {
+    .glass-panel {
+        background: var(--glass-panel);
         border: 1px solid var(--glass-line);
         border-radius: 28px;
         -webkit-backdrop-filter: blur(22px);
         backdrop-filter: blur(22px);
-    }
-    .glass-panel {
-        background: var(--glass-panel);
-    }
-    .glass-panel-solid {
-        background: var(--glass-panel-solid);
     }
 
     .glass-hero {
@@ -67,41 +60,18 @@
     }
 
     /*
-     * Soft blue behind a product photo. The photo is multiplied onto it, which
-     * hides the photo's white background. Nothing between this element and the
-     * photo may create a stacking context (opacity, transform, filter,
+     * Grey studio behind a product photo. The photo is multiplied onto it,
+     * which hides the photo's white background. Nothing between this element
+     * and the photo may create a stacking context (opacity, transform, filter,
      * z-index), or the white comes back.
      */
-    .glass-stage {
-        --stage-glow: #ddeaf5;
-        --stage-mid: #bdd3e6;
-        --stage-clear: rgba(189, 211, 230, 0);
-        --stage-top: #90adc7;
-        --stage-low: #85a3be;
+    .studio {
         background: radial-gradient(
-                ellipse 84% 46% at 50% 33%,
-                var(--stage-glow) 0%,
-                var(--stage-mid) 54%,
-                var(--stage-clear) 100%
-            ),
-            linear-gradient(
-                var(--stage-top) 0%,
-                var(--stage-low) 54%,
-                #15212d 78%,
-                #0a0f15 100%
-            );
-    }
-    /* White and light products would turn blue on the normal background. */
-    .glass-stage-pale {
-        --stage-glow: #f6fafd;
-        --stage-mid: #dce9f4;
-        --stage-clear: rgba(220, 233, 244, 0);
-        --stage-top: #dce9f4;
-        --stage-low: #d3e2ef;
-    }
-    /* The same background for small cards, without the dark lower half. */
-    .glass-stage-card {
-        background: radial-gradient(circle at 50% 42%, #ddeaf5 0%, #bdd3e6 80%);
+            ellipse 80% 60% at 50% 45%,
+            #f3f4f5,
+            #d5d8db 75%,
+            #c5c9cd
+        );
     }
 
     @media (min-width: 768px) and (min-aspect-ratio: 1/1) {
@@ -113,21 +83,6 @@
                 #14202c 64%,
                 #0a0f15 100%
             );
-        }
-        .glass-stage {
-            background: radial-gradient(
-                    ellipse 46% 74% at 34% 46%,
-                    var(--stage-glow) 0%,
-                    var(--stage-mid) 54%,
-                    var(--stage-clear) 100%
-                ),
-                linear-gradient(
-                    90deg,
-                    var(--stage-top) 0%,
-                    var(--stage-low) 56%,
-                    #15212d 88%,
-                    #0a0f15 100%
-                );
         }
     }
 

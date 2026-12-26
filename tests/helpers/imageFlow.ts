@@ -68,37 +68,23 @@ export async function mockCountry(page: Page, country: string) {
     );
 }
 
-/**
- * After submitting /create, wait for either navigation to /image/[imageId] or
- * a fast failure alert/block dialog on /create, then click Continue.
- */
-export async function continueFromImagePage(page: Page) {
-    await page.waitForFunction(
-        () =>
-            window.location.pathname.startsWith("/image/") ||
-            Boolean(document.querySelector('p[role="alert"]')) ||
-            Boolean(document.querySelector('[role="alertdialog"]')),
-        undefined,
-        { timeout: 60_000 },
-    );
-
-    const errorAlert = page.locator('p[role="alert"]');
-    if (await errorAlert.isVisible()) {
-        const message = await errorAlert.textContent();
-        throw new Error(
-            `Image generation failed on /create: ${message ?? "unknown error"}`,
-        );
+/** Waits for the product page, or fails fast with the home page's message. */
+export async function waitForDesign(page: Page) {
+    const alert = page.locator('form p[role="alert"]');
+    const blocked = page.getByRole("alertdialog");
+    await expect
+        .poll(
+            async () =>
+                page.url().includes("/product/") ||
+                (await alert.isVisible()) ||
+                (await blocked.isVisible()),
+            { timeout: 90_000 },
+        )
+        .toBe(true);
+    if (await blocked.isVisible()) throw new Error("Prompt was blocked.");
+    if (await alert.isVisible()) {
+        throw new Error(`Image failed: ${await alert.textContent()}`);
     }
-
-    const blockedDialog = page.getByRole("alertdialog");
-    if (await blockedDialog.isVisible()) {
-        throw new Error("Image prompt was unexpectedly blocked on /create.");
-    }
-
-    await page.waitForURL(/\/image\//, { timeout: 10_000 });
-    const continueButton = page.getByRole("button", { name: "Continue" });
-    await expect(continueButton).toBeVisible({ timeout: 30_000 });
-    await continueButton.click();
 }
 
 let testImage: Promise<string> | undefined;

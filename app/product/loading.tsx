@@ -1,12 +1,10 @@
-import { PageShell } from "@/components/PageShell";
-import { ProgressBar } from "@/components/loading/ProgressBar";
+import { MakingScreen } from "@/components/MakingScreen";
 
 export default function Loading() {
     return (
-        <PageShell>
-            <p>Please wait</p>
-            <ProgressBar estimatedTimeInMs={5000} />
-            <p>Your products are being created!</p>
-        </PageShell>
+        <MakingScreen
+            title="Putting it on your product"
+            estimatedTimeInMs={5000}
+        />
     );
 }

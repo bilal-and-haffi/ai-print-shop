@@ -3,7 +3,7 @@ import { buildProductHref } from "@/lib/printify/defaultProductOptions";
 import { getEnabledProductsForCountry } from "@/lib/printify/productsData";
 import { CountryCode } from "@/lib/stripe/createCheckoutSession";
 import {
-    continueFromImagePage,
+    waitForDesign,
     createTestImage,
     isPrintifyAuthorised,
     mockCountry,
@@ -81,32 +81,21 @@ test("GB: prompt to paid order, with a transparent AI design on a T shirt", asyn
     await page.goto("/");
     const prompt = "A cheerful cartoon fox playing an electric guitar";
     await page.getByLabel("Your idea").fill(prompt);
+    await page.getByRole("button", { name: "Transparent" }).click();
     await shot(page, "1-1-home");
 
     await page.getByRole("button", { name: "Make my design" }).click();
-    await expect(
-        page.getByPlaceholder("Example: An astronaut playing"),
-    ).toHaveValue(prompt);
-    await shot(page, "1-2-prompt");
+    await expect(page.getByText("Making your design")).toBeVisible();
+    await shot(page, "1-2-making");
 
-    await page.getByTestId("Generate Image Button").click();
-    await page.getByRole("combobox").filter({ hasText: "Background" }).click();
-    await page.getByRole("option", { name: "Background: Transparent" }).click();
-    await shot(page, "1-3-options");
-    await page.getByTestId("Continue Button").click();
-
-    await page.waitForURL(/\/image\//, { timeout: 90_000 });
-    await waitForImage(page);
-    await shot(page, "1-4-image");
-
-    await continueFromImagePage(page);
+    await waitForDesign(page);
     await waitForMockup(page);
-    await shot(page, "1-5-product");
+    await shot(page, "1-3-product");
 
     await buyAndConfirm(page, "GB", {
-        stripe: "1-6-checkout",
-        filled: "1-7-checkout-filled",
-        done: "1-8-confirmed",
+        stripe: "1-4-checkout",
+        filled: "1-5-checkout-filled",
+        done: "1-6-confirmed",
     });
 });
 

@@ -36,7 +36,8 @@ export interface CreateProductResponse {
 export interface ProductOption {
     name: string;
     type: string;
-    values: { id: number; title: string }[];
+    /** Colour options can also carry hex codes, such as ["#000000"]. */
+    values: { id: number; title: string; colors?: string[] }[];
 }
 
 export interface ProductVariant {

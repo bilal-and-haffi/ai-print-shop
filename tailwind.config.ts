@@ -18,7 +18,23 @@ const config = {
             },
         },
         extend: {
+            screens: {
+                // Photo left, panel right. Upright tablets keep the phone layout.
+                split: {
+                    raw: "(min-width: 768px) and (min-aspect-ratio: 1/1)",
+                },
+            },
+            fontFamily: {
+                sans: ["var(--font-manrope)", "Helvetica Neue", "Arial"],
+            },
             colors: {
+                glass: {
+                    panel: "var(--glass-panel)",
+                    solid: "var(--glass-panel-solid)",
+                    line: "var(--glass-line)",
+                    "line-strong": "var(--glass-line-strong)",
+                    fill: "var(--glass-fill)",
+                },
                 border: "hsl(var(--border))",
                 input: "hsl(var(--input))",
                 ring: "hsl(var(--ring))",

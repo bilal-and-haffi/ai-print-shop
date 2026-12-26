@@ -1,52 +1,45 @@
 "use client";
+
+import { ChevronLeft } from "lucide-react";
+import Link from "next/link";
+import { usePathname, useSearchParams } from "next/navigation";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { capitalize } from "lodash";
+import { COUNTRIES_WE_SELL_IN } from "@/app/data/consts";
 import { Button } from "@/components/ui/button";
+import { useToast } from "@/components/ui/use-toast";
+import { Variant } from "@/interfaces/Printify/Variant";
 import {
     ProductImage,
     ProductVariant,
     RetrieveProductResponse,
 } from "@/interfaces/PrintifyTypes";
-import { ImagesCarousel } from "../ImageCarousel";
-import { useMemo, useState } from "react";
-import { SmallLoadingSpinner } from "../loading/SmallLoadingSpinner";
-import { Variant } from "@/interfaces/Printify/Variant";
-import { Card, CardHeader, CardTitle, CardDescription } from "../ui/card";
-import {
-    Dialog,
-    DialogContent,
-    DialogHeader,
-    DialogTitle,
-    DialogTrigger,
-} from "@/components/ui/dialog";
-import { usePathname, useSearchParams } from "next/navigation";
-import { SomethingWrongButton } from "../buttons/SomethingWrongButton";
-import { CountryCode } from "@/lib/stripe/createCheckoutSession";
+import { getSwatch, isLightSwatch } from "@/lib/printify/colours";
 import { DisplayName } from "@/lib/printify/productsData";
-import { Slider } from "@/components/ui/slider";
-import { Label } from "@/components/ui/label";
-import { capitalize } from "lodash";
-import { SaveForLaterDialogueAndButton } from "../dialogues/SaveForLaterDialogueAndButton";
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from "../ui/select";
-import { CountrySetter } from "../country/CountrySetter";
-import { CountryPicker } from "../country/CountryPicker";
-import { COUNTRIES_WE_SELL_IN } from "@/app/data/consts";
-import { useToast } from "@/components/ui/use-toast";
 import {
     applyOptionChange,
     getCompatibleOptionValues,
     resolveSelectedOptions,
 } from "@/lib/printify/variantOptions";
-import { Loader2 } from "lucide-react";
+import { CountryCode } from "@/lib/stripe/createCheckoutSession";
+import { cn } from "@/lib/utils";
+import { CountryPicker } from "../country/CountryPicker";
+import { CountrySetter } from "../country/CountrySetter";
+import { SaveForLaterDialogueAndButton } from "../dialogues/SaveForLaterDialogueAndButton";
+import { SmallLoadingSpinner } from "../loading/SmallLoadingSpinner";
+import { PageShell } from "../PageShell";
+import { RegenerateImageButton } from "../RegenerateImageButton";
+import { SiteFooter } from "../SiteFooter";
+import { OptionPicker, pillClass } from "./OptionPicker";
+import { PlacementSliders } from "./PlacementSliders";
+import { ProductPhotos } from "./ProductPhotos";
+import { ProductSwitcher } from "./ProductSwitcher";
 
-export interface Options {
-    id: number;
-    title: string;
-}
+/** Products that are white themselves, whatever colour their trim is. */
+const WHITE_PRODUCTS: DisplayName[] = ["Mug", "Poster", "Canvas", "Phone Case"];
+
+const roundButton =
+    "glass-panel-solid flex h-11 w-11 items-center justify-center rounded-full border-glass-line bg-glass-solid p-0 hover:bg-accent";
 
 export interface Placement {
     position: string;
@@ -73,6 +66,7 @@ export function ProductDetails({
     initialPlacement,
     defaultScale,
     productType,
+    prompt,
 }: {
     retrievedProduct: RetrieveProductResponse;
     variants: Variant[];
@@ -82,6 +76,7 @@ export function ProductDetails({
     initialPlacement: Placement;
     defaultScale: number;
     productType: DisplayName;
+    prompt: string;
 }) {
     const [checkoutLoading, setCheckoutLoading] = useState(false);
     const [productImages, setProductImages] = useState<ProductImage[]>(
@@ -92,6 +87,24 @@ export function ProductDetails({
     const [draftPlacement, setDraftPlacement] =
         useState<Placement>(initialPlacement);
     const [placementUpdating, setPlacementUpdating] = useState(false);
+
+    const [adjusting, setAdjusting] = useState(false);
+
+    // The photo is sized to the room the panel leaves on a phone.
+    const stageRef = useRef<HTMLElement>(null);
+    const panelRef = useRef<HTMLDivElement>(null);
+    useEffect(() => {
+        const panel = panelRef.current;
+        if (!panel) return;
+        const observer = new ResizeObserver(() => {
+            stageRef.current?.style.setProperty(
+                "--panel-height",
+                `${panel.offsetHeight}px`,
+            );
+        });
+        observer.observe(panel);
+        return () => observer.disconnect();
+    }, []);
 
     const { toast } = useToast();
     const { options } = retrievedProduct;
@@ -238,7 +251,8 @@ export function ProductDetails({
         if (
             !selectedVariant ||
             !sellingPriceInLocalCurrency ||
-            checkoutLoading
+            checkoutLoading ||
+            placementUpdating
         ) {
             return;
         }
@@ -278,288 +292,232 @@ export function ProductDetails({
         }
     };
 
-    const priceCurrencyPrefix = country === "GB" ? `£` : `$`;
-
-    const priceString =
-        priceCurrencyPrefix +
-        (sellingPriceInLocalCurrency ? `${sellingPriceInLocalCurrency}` : "");
-
-    if (!country) {
-        console.error("No country on product page");
-        return <CountrySetter />;
+    if (!country || !COUNTRIES_WE_SELL_IN.includes(country)) {
+        return (
+            <PageShell>
+                {country ? <CountryPicker /> : <CountrySetter />}
+            </PageShell>
+        );
     }
 
-    if (COUNTRIES_WE_SELL_IN.indexOf(country) === -1) {
-        return <CountryPicker />;
-    }
+    const price = sellingPriceInLocalCurrency
+        ? `${country === "GB" ? "£" : "$"}${sellingPriceInLocalCurrency}`
+        : undefined;
 
     const supportsFrontAndBack =
         availablePositions.includes("front") &&
         availablePositions.includes("back");
-    const defaultPosition = availablePositions.includes("front")
-        ? "front"
-        : (availablePositions[0] ?? "front");
     const defaultPlacement: Placement = {
-        position: defaultPosition,
+        position: availablePositions.includes("front")
+            ? "front"
+            : (availablePositions[0] ?? "front"),
         scale: defaultScale,
         x: 0.5,
         y: 0.5,
     };
 
-    const currentProductPath = buildProductPath(
-        selectedOptions,
-        appliedPlacement,
-    );
-
-    if (!selectedVariant) {
-        console.warn("No selected variant");
-        return (
-            <>
-                <p>Sorry this combination of options is unavailable</p>
-                <div
-                    id="selectContainer"
-                    className="flex justify-between gap-2"
-                >
-                    {optionTypes.map((type) => (
-                        <Select
-                            key={type}
-                            onValueChange={(value) =>
-                                handleOptionChange(type, value)
-                            }
-                            value={selectedOptions[type] || undefined}
-                        >
-                            <SelectTrigger>
-                                <SelectValue placeholder={capitalize(type)} />
-                            </SelectTrigger>
-                            <SelectContent>
-                                {getCompatibleOptionValues(
-                                    variants,
-                                    optionTypes,
-                                    selectedOptions,
-                                    type,
-                                ).map((value) => (
-                                    <SelectItem key={value} value={value}>
-                                        {value}
-                                    </SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
-                    ))}
-                </div>
-            </>
-        );
+    const hexCodes: Record<string, string[] | undefined> = {};
+    for (const { type, values } of options) {
+        if (type !== "color") continue;
+        for (const { title, colors } of values) hexCodes[title] = colors;
     }
+    const colour = selectedOptions.color;
+    const pale =
+        WHITE_PRODUCTS.includes(productType) ||
+        (colour !== undefined &&
+            isLightSwatch(getSwatch(colour, hexCodes[colour])));
+
+    const pickers = optionTypes
+        .map((type) => ({
+            type,
+            values: getCompatibleOptionValues(
+                variants,
+                optionTypes,
+                selectedOptions,
+                type,
+            ),
+        }))
+        .sort(
+            (a, b) => Number(b.type === "color") - Number(a.type === "color"),
+        );
+    // Nothing to choose, so it is named under the title instead.
+    const fixedDetails = pickers
+        .filter(({ type, values }) => type !== "color" && values.length === 1)
+        .map(({ type, values }) => `${capitalize(type)} ${values[0]}`);
+    const summary = [colour, ...fixedDetails, "delivery included"]
+        .filter(Boolean)
+        .join(", ");
 
     return (
-        <div className="flex w-full flex-col items-center justify-center text-center">
-            {productImages ? (
-                <ImagesCarousel images={filteredImages} />
-            ) : (
-                <div>Product Not Available</div>
-            )}
-            <div className="mt-4 flex w-full flex-col gap-2">
-                <div
-                    id="selectContainer"
-                    className="flex justify-between gap-2"
-                >
-                    {optionTypes.map((type) => (
-                        <Select
-                            key={type}
-                            onValueChange={(value) =>
-                                handleOptionChange(type, value)
-                            }
-                            value={selectedOptions[type] || undefined}
-                        >
-                            <SelectTrigger>
-                                <SelectValue placeholder={capitalize(type)} />
-                            </SelectTrigger>
-                            <SelectContent>
-                                {getCompatibleOptionValues(
-                                    variants,
-                                    optionTypes,
-                                    selectedOptions,
-                                    type,
-                                ).map((value) => (
-                                    <SelectItem key={value} value={value}>
-                                        {value}
-                                    </SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
-                    ))}
+        <>
+            <main
+                ref={stageRef}
+                className="relative flex min-h-svh flex-col pt-[260px] split:flex-row split:items-center split:justify-end split:px-6 split:py-20"
+            >
+                <h1 className="sr-only">{productType}</h1>
+                <ProductPhotos
+                    images={filteredImages}
+                    position={appliedPlacement.position}
+                    pale={pale}
+                />
+
+                <div className="pointer-events-none absolute inset-x-0 top-0 flex justify-between px-4 pt-4 split:px-6 [&>*]:pointer-events-auto">
+                    <Link
+                        href={`/create?country=${country}&prompt=${encodeURIComponent(prompt)}`}
+                        data-testid="Go back"
+                        aria-label="Edit prompt"
+                        title="Edit prompt"
+                        className={roundButton}
+                    >
+                        <ChevronLeft aria-hidden className="h-5 w-5" />
+                    </Link>
+                    <RegenerateImageButton
+                        prompt={prompt}
+                        country={country}
+                        className={roundButton}
+                    />
                 </div>
 
-                <Dialog>
-                    <DialogTrigger asChild className="w-full">
-                        <Button variant={"outline"}>Customise</Button>
-                    </DialogTrigger>
-                    <DialogContent>
-                        <DialogHeader>
-                            <DialogTitle>Customise</DialogTitle>
-                        </DialogHeader>
-                        {supportsFrontAndBack && (
-                            <div className="flex flex-col gap-2">
-                                <Button
-                                    variant={
-                                        draftPlacement.position === "front"
-                                            ? "default"
-                                            : "secondary"
-                                    }
-                                    className="w-full"
-                                    disabled={placementUpdating}
-                                    onClick={() => {
-                                        commitPlacement({
-                                            ...draftPlacement,
-                                            position: "front",
-                                        });
-                                    }}
-                                >
-                                    Position Image on Front
-                                </Button>
-                                <Button
-                                    variant={
-                                        draftPlacement.position === "back"
-                                            ? "default"
-                                            : "secondary"
-                                    }
-                                    className="w-full"
-                                    disabled={placementUpdating}
-                                    onClick={() => {
-                                        commitPlacement({
-                                            ...draftPlacement,
-                                            position: "back",
-                                        });
-                                    }}
-                                >
-                                    Position Image on Back
-                                </Button>
+                {placementUpdating && (
+                    <p
+                        role="status"
+                        className="glass-panel-solid absolute left-1/2 top-4 flex h-11 -translate-x-1/2 items-center whitespace-nowrap px-4 text-sm split:left-[34%]"
+                    >
+                        Updating mockups...
+                    </p>
+                )}
+
+                <div className="relative mx-auto mt-auto w-full max-w-[584px] px-3 pb-5 split:mx-0 split:mt-0 split:w-[400px] split:flex-shrink-0 split:p-0 split:lg:w-[440px]">
+                    <div
+                        ref={panelRef}
+                        className="glass-panel-solid flex flex-col gap-4 px-[18px] pt-5"
+                    >
+                        <div className="flex items-center justify-between gap-3">
+                            <div className="min-w-0">
+                                <ProductSwitcher
+                                    productType={productType}
+                                    imageId={printifyImageId}
+                                />
+                                <p className="-mt-1 text-sm text-muted-foreground first-letter:uppercase">
+                                    {summary}
+                                </p>
                             </div>
+                            {price && (
+                                <strong className="text-[28px] font-semibold tracking-[-0.03em]">
+                                    {price}
+                                </strong>
+                            )}
+                        </div>
+
+                        {!selectedVariant && (
+                            <p role="alert" className="text-sm">
+                                Sorry this combination of options is unavailable
+                            </p>
                         )}
-                        <div className="flex flex-col gap-2">
-                            <Label htmlFor="scale-slider">
-                                Scale: {Math.round(draftPlacement.scale * 100)}%
-                            </Label>
-                            <Slider
-                                id="scale-slider"
-                                value={[draftPlacement.scale]}
-                                max={1}
-                                min={0.1}
-                                step={0.1}
+
+                        {adjusting ? (
+                            <PlacementSliders
+                                placement={draftPlacement}
                                 disabled={placementUpdating}
-                                onValueChange={(value) => {
-                                    setDraftPlacement((prev) => ({
-                                        ...prev,
-                                        scale: value[0],
-                                    }));
-                                }}
-                                onValueCommit={(value) => {
-                                    commitPlacement({
-                                        ...draftPlacement,
-                                        scale: value[0],
-                                    });
-                                }}
+                                onDraft={setDraftPlacement}
+                                onCommit={commitPlacement}
+                                isDefault={placementsMatch(
+                                    draftPlacement,
+                                    defaultPlacement,
+                                )}
+                                onReset={() =>
+                                    commitPlacement(defaultPlacement)
+                                }
                             />
-                        </div>
-                        <div className="flex flex-col gap-2">
-                            <Label htmlFor="x-slider">
-                                Horizontal (X):{" "}
-                                {Math.round(draftPlacement.x * 100)}%
-                            </Label>
-                            <Slider
-                                id="x-slider"
-                                value={[draftPlacement.x]}
-                                max={1}
-                                min={0.1}
-                                step={0.1}
-                                disabled={placementUpdating}
-                                onValueChange={(value) => {
-                                    setDraftPlacement((prev) => ({
-                                        ...prev,
-                                        x: value[0],
-                                    }));
-                                }}
-                                onValueCommit={(value) => {
-                                    commitPlacement({
-                                        ...draftPlacement,
-                                        x: value[0],
-                                    });
-                                }}
-                            />
-                        </div>
-                        <div className="flex flex-col gap-2">
-                            <Label htmlFor="y-slider">
-                                Vertical (Y):{" "}
-                                {Math.round(draftPlacement.y * 100)}%
-                            </Label>
-                            <Slider
-                                id="y-slider"
-                                value={[draftPlacement.y]}
-                                max={1}
-                                min={0.1}
-                                step={0.1}
-                                disabled={placementUpdating}
-                                onValueChange={(value) => {
-                                    setDraftPlacement((prev) => ({
-                                        ...prev,
-                                        y: value[0],
-                                    }));
-                                }}
-                                onValueCommit={(value) => {
-                                    commitPlacement({
-                                        ...draftPlacement,
-                                        y: value[0],
-                                    });
-                                }}
-                            />
-                        </div>
-                        {placementUpdating && (
-                            <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground">
-                                <Loader2 className="h-4 w-4 animate-spin" />
-                                <span>Updating mockups...</span>
-                            </div>
+                        ) : (
+                            pickers
+                                .filter(
+                                    ({ type, values }) =>
+                                        type === "color" || values.length > 1,
+                                )
+                                .map(({ type, values }) => (
+                                    <OptionPicker
+                                        key={type}
+                                        type={type}
+                                        values={values}
+                                        selected={selectedOptions[type]}
+                                        hexCodes={hexCodes}
+                                        onChange={(value) =>
+                                            handleOptionChange(type, value)
+                                        }
+                                    />
+                                ))
                         )}
-                        {!placementsMatch(draftPlacement, defaultPlacement) && (
-                            <Button
-                                variant="outline"
-                                className="w-full"
-                                disabled={placementUpdating}
-                                onClick={() => {
-                                    commitPlacement(defaultPlacement);
-                                }}
+
+                        <div
+                            role="group"
+                            aria-label="Design position"
+                            className="grid auto-cols-fr grid-flow-col gap-2"
+                        >
+                            {supportsFrontAndBack &&
+                                ["front", "back"].map((position) => {
+                                    const selected =
+                                        draftPlacement.position === position;
+                                    return (
+                                        <button
+                                            key={position}
+                                            type="button"
+                                            aria-pressed={selected}
+                                            disabled={placementUpdating}
+                                            className={pillClass(selected)}
+                                            onClick={() => {
+                                                if (selected) return;
+                                                commitPlacement({
+                                                    ...draftPlacement,
+                                                    position,
+                                                });
+                                            }}
+                                        >
+                                            {capitalize(position)}
+                                        </button>
+                                    );
+                                })}
+                            <button
+                                type="button"
+                                aria-expanded={adjusting}
+                                className={cn(
+                                    pillClass(false),
+                                    adjusting && "ring-2 ring-primary",
+                                )}
+                                onClick={() => setAdjusting(!adjusting)}
                             >
-                                Reset placement
-                            </Button>
-                        )}
-                    </DialogContent>
-                </Dialog>
-
-                <Card>
-                    <CardHeader>
-                        <CardTitle>{priceString}</CardTitle>
-                        <CardDescription>Free shipping</CardDescription>
-                    </CardHeader>
-                </Card>
-            </div>
-
-            <div className="mt-4 flex w-full flex-col items-center gap-4">
-                <Button
-                    onClick={onClick}
-                    className="w-full bg-blue-500 text-white hover:bg-blue-700"
-                    disabled={!sellingPriceInLocalCurrency || checkoutLoading}
-                >
-                    {checkoutLoading ? (
-                        <div className="flex flex-row items-center">
-                            <SmallLoadingSpinner className="fill-white" />
+                                {adjusting ? "Done" : "Adjust"}
+                            </button>
                         </div>
-                    ) : (
-                        <>Buy now</>
-                    )}
-                </Button>
 
-                <SaveForLaterDialogueAndButton link={currentProductPath} />
-
-                <SomethingWrongButton />
-            </div>
-        </div>
+                        {/* Sticks to the screen when the panel is taller. */}
+                        <div className="sticky bottom-0 -mx-[18px] flex gap-2 rounded-b-[27px] px-[18px] pb-[18px] [@media(max-height:640px)]:bg-card">
+                            <Button
+                                onClick={onClick}
+                                className="h-14 flex-1 rounded-2xl text-base font-bold"
+                                disabled={
+                                    !price ||
+                                    checkoutLoading ||
+                                    placementUpdating
+                                }
+                            >
+                                {checkoutLoading ? (
+                                    <SmallLoadingSpinner className="fill-white" />
+                                ) : (
+                                    "Buy now"
+                                )}
+                            </Button>
+                            <SaveForLaterDialogueAndButton
+                                link={buildProductPath(
+                                    selectedOptions,
+                                    appliedPlacement,
+                                )}
+                            />
+                        </div>
+                    </div>
+                </div>
+            </main>
+            <SiteFooter />
+        </>
     );
 }

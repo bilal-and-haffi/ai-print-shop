@@ -1,15 +1,10 @@
-import {
-    APIRequestContext,
-    devices,
-    expect,
-    Page,
-    test,
-} from "@playwright/test";
+import { devices, expect, Page, test } from "@playwright/test";
 import { buildProductHref } from "@/lib/printify/defaultProductOptions";
 import { getEnabledProductsForCountry } from "@/lib/printify/productsData";
 import { CountryCode } from "@/lib/stripe/createCheckoutSession";
 import {
     continueFromImagePage,
+    createTestImage,
     isPrintifyAuthorised,
     mockCountry,
     PRINTIFY_SKIP_REASON,
@@ -84,11 +79,14 @@ test("GB: prompt to paid order, with a transparent AI design on a T shirt", asyn
 }) => {
     await mockCountry(page, "GB");
     await page.goto("/");
+    const prompt = "A cheerful cartoon fox playing an electric guitar";
+    await page.getByLabel("Your idea").fill(prompt);
     await shot(page, "1-1-home");
 
-    await page.getByRole("button", { name: "Get started" }).click();
-    const prompt = page.getByPlaceholder("Example: An astronaut playing");
-    await prompt.fill("A cheerful cartoon fox playing an electric guitar");
+    await page.getByRole("button", { name: "Make my design" }).click();
+    await expect(
+        page.getByPlaceholder("Example: An astronaut playing"),
+    ).toHaveValue(prompt);
     await shot(page, "1-2-prompt");
 
     await page.getByTestId("Generate Image Button").click();
@@ -126,19 +124,6 @@ test("US: a mug can be bought in dollars", async ({ page, request }) => {
         done: "2-3-us-confirmed",
     });
 });
-
-let testImage: Promise<string> | undefined;
-/** One stock image shared by all tests in the run: no AI cost. */
-function createTestImage(request: APIRequestContext): Promise<string> {
-    testImage ??= (async () => {
-        const response = await request.post("/api/images/generate", {
-            data: { prompt: "test prompt", country: "GB" },
-        });
-        expect(response.status()).toBe(201);
-        return (await response.json()).id;
-    })();
-    return testImage;
-}
 
 for (const country of ["GB", "US"] as const) {
     getEnabledProductsForCountry(country).forEach(({ displayName }, index) => {

@@ -10,17 +10,29 @@ test("has title", async ({ page }) => {
 });
 
 test("shows email address", async ({ page }) => {
-    const emailButton = await page.getByText(
-        "customer-service@ai-print-shop.com",
-    );
-    await expect(emailButton).toBeVisible();
+    await expect(
+        page.getByRole("link", { name: "customer-service@ai-print-shop.com" }),
+    ).toBeVisible();
 });
 
-test("shows example number of browse products with this image buttons", async ({
-    page,
-}) => {
-    const buttons = page.getByRole("button", {
+test("links every example to its products", async ({ page }) => {
+    const links = page.getByRole("link", {
         name: "Browse products with this",
     });
-    await expect(buttons).toHaveCount(examples.length);
+    await expect(links).toHaveCount(examples.length);
+});
+
+test("takes the prompt to the create page", async ({ page }) => {
+    const prompt = "A fox & a guitar, 100% cheerful";
+    await page.getByLabel("Your idea").fill(prompt);
+    await page.getByRole("button", { name: "Make my design" }).click();
+    await page.waitForURL(/\/create\?country=/);
+    await expect(
+        page.getByPlaceholder("Example: An astronaut playing"),
+    ).toHaveValue(prompt);
+});
+
+test("header links to help", async ({ page }) => {
+    await page.getByRole("banner").getByRole("link", { name: "Help" }).click();
+    await page.waitForURL(/\/support/);
 });

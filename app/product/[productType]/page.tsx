@@ -1,9 +1,9 @@
 import { COUNTRIES_WE_SELL_IN } from "@/app/data/consts";
+import { PageShell } from "@/components/PageShell";
 import { CountryPicker } from "@/components/country/CountryPicker";
 import { CountrySetter } from "@/components/country/CountrySetter";
 import { ImageNotFound } from "@/components/product/ImageNotFound";
 import { ProductDetails } from "@/components/product/ProductDetails";
-import { ProductSwitcher } from "@/components/product/ProductSwitcher";
 import {
     getPromptFromImageIdOrRemovedBackgroundImageId,
     updateImageTableWithPrintifyImageId,
@@ -62,15 +62,27 @@ export default async function ProductTypePage({
     } = await searchParams;
 
     if (typeof imageId !== "string" || !imageId.trim()) {
-        return <ImageNotFound />;
+        return (
+            <PageShell>
+                <ImageNotFound />
+            </PageShell>
+        );
     }
 
     if (country === "undefined") {
-        return <CountrySetter />;
+        return (
+            <PageShell>
+                <CountrySetter />
+            </PageShell>
+        );
     }
 
     if (COUNTRIES_WE_SELL_IN.indexOf(country) === -1) {
-        return <CountryPicker />;
+        return (
+            <PageShell>
+                <CountryPicker />
+            </PageShell>
+        );
     }
 
     const x = parsePlacementNumber(rawX, 0.5);
@@ -98,7 +110,11 @@ export default async function ProductTypePage({
 
     if (!prompt) {
         console.warn({ msg: "Unknown image id on product page", imageId });
-        return <ImageNotFound country={country} />;
+        return (
+            <PageShell>
+                <ImageNotFound country={country} />
+            </PageShell>
+        );
     }
 
     const [catalogVariants, shippingCostInCents, gbpToUsdRate] =
@@ -161,24 +177,22 @@ export default async function ProductTypePage({
     });
 
     return (
-        <>
-            <ProductSwitcher prompt={prompt} />
-            <ProductDetails
-                key={product.id}
-                retrievedProduct={product}
-                variants={activeVariants}
-                printifyImageId={imageId}
-                pricesByVariantId={pricesByVariantId}
-                availablePositions={availablePositions}
-                initialPlacement={{
-                    position: resolvedPosition,
-                    scale,
-                    x,
-                    y,
-                }}
-                defaultScale={defaultScale}
-                productType={displayName}
-            />
-        </>
+        <ProductDetails
+            key={product.id}
+            retrievedProduct={product}
+            variants={activeVariants}
+            printifyImageId={imageId}
+            pricesByVariantId={pricesByVariantId}
+            availablePositions={availablePositions}
+            initialPlacement={{
+                position: resolvedPosition,
+                scale,
+                x,
+                y,
+            }}
+            defaultScale={defaultScale}
+            productType={displayName}
+            prompt={prompt}
+        />
     );
 }

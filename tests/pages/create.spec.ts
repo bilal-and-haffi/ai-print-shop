@@ -7,7 +7,7 @@ import {
 
 test.beforeEach(async ({ page }) => {
     await page.goto("/");
-    await page.getByRole("button", { name: "Get started" }).click();
+    await page.getByRole("button", { name: "Make my design" }).click();
 });
 
 test.describe("Additional Options", () => {

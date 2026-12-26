@@ -17,7 +17,10 @@ export default async function CreatePage({
 
     return (
         <div className="flex w-full flex-col gap-4 md:w-2/3">
-            <ImageGenerationForm country={country} previousPrompt={prompt} />
+            <ImageGenerationForm
+                country={country}
+                previousPrompt={prompt || undefined}
+            />
             <SomethingWrongButton />
         </div>
     );

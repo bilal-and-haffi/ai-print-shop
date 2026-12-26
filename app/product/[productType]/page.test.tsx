@@ -26,9 +26,6 @@ jest.mock("@/components/country/CountrySetter", () => ({
 jest.mock("@/components/product/ProductDetails", () => ({
     ProductDetails: () => null,
 }));
-jest.mock("@/components/product/ProductSwitcher", () => ({
-    ProductSwitcher: () => null,
-}));
 jest.mock("@/lib/stripe/createCheckoutSession", () => ({}));
 
 import { renderToStaticMarkup } from "react-dom/server";

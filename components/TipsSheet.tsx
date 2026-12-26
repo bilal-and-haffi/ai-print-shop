@@ -8,18 +8,12 @@ import {
     SheetTitle,
     SheetTrigger,
 } from "@/components/ui/sheet";
-import { Info } from "lucide-react";
 
 export function TipsSheet() {
     return (
         <Sheet>
-            <SheetTrigger asChild className="md:hidden">
-                <p className="hover:cursor-pointer hover:text-zinc-200">
-                    <Info />
-                </p>
-            </SheetTrigger>
-            <SheetTrigger asChild className="hidden md:block">
-                <p className="hover:cursor-pointer hover:text-zinc-200">Tips</p>
+            <SheetTrigger className="flex min-h-11 min-w-11 items-center justify-center text-[15px] hover:text-white">
+                Tips
             </SheetTrigger>
             <SheetContent>
                 <SheetHeader>

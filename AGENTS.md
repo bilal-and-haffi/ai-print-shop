@@ -9,6 +9,7 @@ Next.js 15, React, TypeScript, Tailwind, Vercel AI SDK + AI Gateway (Gemini, plu
 - `app/`: pages and API routes (`app/api/webhooks/pi_success` is the Stripe webhook, the only path that sends an order to Printify).
 - `lib/`: pricing (profit check per variant), currency, AI prompt screening and image models, Printify and Stripe clients, email.
 - `lib/ai/models.ts`: every AI model. Gemini does prompt screening and normal images. OpenAI is used only for transparent backgrounds, which Bilal agreed to on 25 Dec 2026. Ask him before using it for anything else.
+- `components/PageShell.tsx`: header, centred column and footer. The home and product pages are full-screen and don't use it, so a new route needs a `layout.tsx` that exports it.
 - `db/`: Drizzle schema and config. `tickets/`: open issues, one file each. `docs/`: diagrams and API notes.
 
 ## Commands
@@ -52,6 +53,12 @@ Applies to any agent (Claude Code, Antigravity, others). The owner works from a 
 - **New chat** for each unrelated feature or when context is large: save a handoff prompt in `docs/` and give it in one line.
 - **Finished work** ends with: the live or preview link, one phone-sized screenshot of what changed (if visual), 1-3 bullets on what changed from the user's view, 1-2 follow-up ideas, and the rough session cost if the tool can tell.
 - Short answers, no em dashes, no ASCII diagrams. Never spoil films, TV or sport. Setup steps for the owner: numbered, a direct link for every step, only the ones an agent can't do.
+
+## Design
+
+"Glass": dark only, Manrope, frosted panels, ice-blue buttons. Colours live in `app/globals.css` and `tailwind.config.ts`, not inline. Use the `split:` breakpoint for photo left, panel right.
+
+Product photos are multiplied onto a soft blue background so their white disappears. `lib/images/hasWhiteBackground.ts` reads each photo first, and any photo without white edges shows normally. Nothing between `.glass-stage` and the photo may create a stacking context. White and light products use `glass-stage-pale`.
 
 ## Analytics
 

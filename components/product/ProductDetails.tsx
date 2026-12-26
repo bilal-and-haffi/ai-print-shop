@@ -14,6 +14,7 @@ import {
     ProductVariant,
     RetrieveProductResponse,
 } from "@/interfaces/PrintifyTypes";
+import { photoUrlForPlacement } from "@/lib/images/photoUrlForPlacement";
 import { getSwatch, isLightSwatch } from "@/lib/printify/colours";
 import { DisplayName } from "@/lib/printify/productsData";
 import {
@@ -145,6 +146,15 @@ export function ProductDetails({
         );
         return matching.length > 0 ? matching : productImages;
     }, [selectedVariant, productImages]);
+
+    const photos = useMemo(
+        () =>
+            filteredImages.map((image) => ({
+                ...image,
+                src: photoUrlForPlacement(image.src, appliedPlacement),
+            })),
+        [filteredImages, appliedPlacement],
+    );
 
     const selectedProductVariant = useMemo(() => {
         return retrievedProduct.variants.find(
@@ -356,7 +366,7 @@ export function ProductDetails({
             >
                 <h1 className="sr-only">{productType}</h1>
                 <ProductPhotos
-                    images={filteredImages}
+                    images={photos}
                     position={appliedPlacement.position}
                     pale={pale}
                 />

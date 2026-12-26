@@ -58,7 +58,7 @@ Applies to any agent (Claude Code, Antigravity, others). The owner works from a 
 
 "Glass": dark only, Manrope, frosted panels, ice-blue buttons. Colours live in `app/globals.css` and `tailwind.config.ts`, not inline. Use the `split:` breakpoint for photo left, panel right.
 
-Product photos are multiplied onto a soft blue background so their white disappears. `lib/images/hasWhiteBackground.ts` reads each photo first, and any photo without white edges shows normally. Nothing between `.glass-stage` and the photo may create a stacking context. White and light products use `glass-stage-pale`.
+Product photos are multiplied onto a soft blue background so their white disappears. `lib/images/hasWhiteBackground.ts` reads each photo first, and any photo without white edges shows normally. Nothing between `.glass-stage` and the photo may create a stacking context. White and light products use `glass-stage-pale`. Printify keeps a photo's URL when the design moves, so `lib/images/photoUrlForPlacement.ts` adds the placement to it.
 
 ## Analytics
 

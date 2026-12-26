@@ -60,12 +60,24 @@ describe("generateImage", () => {
         );
     });
 
-    it("sends the customer's prompt unchanged inside the instruction", async () => {
+    it("still returns an image that can't be checked for a frame", async () => {
+        const log = jest.spyOn(console, "error").mockImplementation();
         (generateText as jest.Mock).mockResolvedValue({
-            files: [{ mediaType: "image/png", base64: "abc" }],
+            files: [{ mediaType: "image/png", base64: "abcd" }],
+        });
+        await expect(generateImageBase64("a fox")).resolves.toBe("abcd");
+        expect(log).toHaveBeenCalled();
+    });
+
+    it("sends the customer's prompt unchanged inside the instruction", async () => {
+        const solid = await png(1);
+        (generateText as jest.Mock).mockResolvedValue({
+            files: [{ mediaType: "image/png", base64: solid.image.base64 }],
         });
 
-        await expect(generateImageBase64("a neon tiger")).resolves.toBe("abc");
+        await expect(generateImageBase64("a neon tiger")).resolves.toBe(
+            solid.image.base64,
+        );
         expect(generateText).toHaveBeenCalledWith(
             expect.objectContaining({
                 prompt: expect.stringContaining("a neon tiger"),

@@ -23,7 +23,7 @@ export function ExampleCard({
 }) {
     return (
         <article className="flex flex-col overflow-hidden rounded-[28px] border border-glass-line bg-card">
-            <div className="glass-stage-card">
+            <div className="studio">
                 <Image
                     alt={imageAlt}
                     src={imageSrc}

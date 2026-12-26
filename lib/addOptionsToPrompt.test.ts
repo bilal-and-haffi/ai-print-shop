@@ -1,5 +1,6 @@
 import {
     addOptionsToPrompt,
+    splitPromptOptions,
     wantsTransparentBackground,
 } from "./addOptionsToPrompt";
 
@@ -46,5 +47,26 @@ describe("addOptionsToPrompt", () => {
         });
         expect(result).toBe("a fox");
         expect(wantsTransparentBackground(result)).toBe(false);
+    });
+});
+
+describe("splitPromptOptions", () => {
+    it.each([
+        { style: "Pixel Art", background: "Transparent" },
+        { style: "Anime", background: "Full scene" },
+        { style: "None", background: "Transparent" },
+        { style: "None", background: "Full scene" },
+    ])("undoes %j", ({ style, background }) => {
+        const stored = addOptionsToPrompt({
+            style,
+            background,
+            location: "None",
+            decodedPrompt: "a fox. In this style: mine",
+        });
+        expect(splitPromptOptions(stored)).toEqual({
+            text: "a fox. In this style: mine",
+            style,
+            transparent: background === "Transparent",
+        });
     });
 });

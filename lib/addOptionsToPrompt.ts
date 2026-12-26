@@ -1,3 +1,5 @@
+import { styleOptions } from "@/lib/prompts/options";
+
 const TRANSPARENT_PREFIX = "Transparent background. ";
 
 /**
@@ -42,4 +44,22 @@ export function addOptionsToPrompt({
             : "";
 
     return backgroundString + styleString + locationString + decodedPrompt;
+}
+
+/** The reverse of addOptionsToPrompt, for editing a stored prompt. */
+export function splitPromptOptions(stored: string): {
+    text: string;
+    style: string;
+    transparent: boolean;
+} {
+    const transparent = stored.startsWith(TRANSPARENT_PREFIX);
+    const rest = removeTransparentPrefix(stored);
+    const style = styleOptions.find((option) =>
+        rest.startsWith(`In this style: ${option}. `),
+    );
+    return {
+        text: style ? rest.slice(`In this style: ${style}. `.length) : rest,
+        style: style ?? "None",
+        transparent,
+    };
 }

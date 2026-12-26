@@ -15,7 +15,13 @@ import { useToast } from "@/components/ui/use-toast";
 import { useState } from "react";
 import { Bookmark } from "lucide-react";
 
-export function SaveForLaterDialogueAndButton({ link }: { link: string }) {
+export function SaveForLaterDialogueAndButton({
+    link,
+    className,
+}: {
+    link: string;
+    className?: string;
+}) {
     const { toast } = useToast();
     const [open, setOpen] = useState(false);
     const [emailValue, setEmailValue] = useState("");
@@ -63,14 +69,18 @@ export function SaveForLaterDialogueAndButton({ link }: { link: string }) {
     return (
         <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
-                <Button
-                    variant="outline"
+                <button
+                    type="button"
                     aria-label="Save for later"
                     title="Save for later"
-                    className="h-14 w-14 flex-shrink-0 rounded-2xl border-glass-line-strong bg-glass-fill p-0"
+                    className={className}
                 >
-                    <Bookmark aria-hidden className="h-5 w-5" />
-                </Button>
+                    <Bookmark
+                        aria-hidden
+                        className="h-5 w-5"
+                        strokeWidth={1.75}
+                    />
+                </button>
             </DialogTrigger>
             <DialogContent>
                 <DialogHeader>

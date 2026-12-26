@@ -14,17 +14,15 @@ import { ProductImage } from "@/interfaces/PrintifyTypes";
 import { hasWhiteBackground } from "@/lib/images/hasWhiteBackground";
 import { cn } from "@/lib/utils";
 
-/** Fills its parent. Every slide has its own blue, so the blend survives the
- *  carousel's transforms. */
+/** Fills its parent. Every slide has its own background, so the blend survives
+ *  the carousel's transforms. */
 export function ProductPhotos({
     images,
     position,
-    pale,
 }: {
     images: ProductImage[];
     /** Side of the product the design is on: that photo is shown first. */
     position: string;
-    pale: boolean;
 }) {
     const [api, setApi] = useState<CarouselApi>();
 
@@ -33,11 +31,9 @@ export function ProductPhotos({
         api?.scrollTo(Math.max(0, index), true);
     }, [api, images, position]);
 
-    const stage = cn("glass-stage", pale && "glass-stage-pale");
-
     if (images.length === 0) {
         return (
-            <div className={cn("absolute inset-0", stage)}>
+            <div className={"studio absolute inset-0"}>
                 <PhotoBox>
                     <PhotoMessage>Product not available</PhotoMessage>
                 </PhotoBox>
@@ -56,10 +52,7 @@ export function ProductPhotos({
                     <CarouselItem key={image.src} className="h-full pl-0">
                         <div
                             data-testid="photo-stage"
-                            className={cn(
-                                "relative h-full overflow-hidden",
-                                stage,
-                            )}
+                            className="studio relative h-full overflow-hidden"
                         >
                             <ProductPhoto
                                 src={image.src}
@@ -69,27 +62,27 @@ export function ProductPhotos({
                     </CarouselItem>
                 ))}
             </CarouselContent>
-            <CarouselPrevious className="glass-panel-solid left-6 hidden h-11 w-11 rounded-full bg-glass-solid split:inline-flex" />
-            <CarouselNext className="glass-panel-solid right-[440px] hidden h-11 w-11 rounded-full bg-glass-solid split:inline-flex split:lg:right-[480px]" />
+            <CarouselPrevious className="left-4 hidden h-11 w-11 border-0 bg-transparent text-[#14181c] hover:bg-black/5 hover:text-[#14181c] split:inline-flex" />
+            <CarouselNext className="right-4 hidden h-11 w-11 border-0 bg-transparent text-[#14181c] hover:bg-black/5 hover:text-[#14181c] split:inline-flex" />
         </Carousel>
     );
 }
 
-/** The room left between the top buttons and the panel (--panel-height). */
 function PhotoBox({
     children,
     inset = false,
 }: {
     children: React.ReactNode;
+    /** Photos shown as they are keep clear of the edges and buttons. */
     inset?: boolean;
 }) {
     return (
         <div
             className={cn(
-                "absolute bottom-[calc(var(--panel-height,344px)+2px)] top-[58px] flex items-center justify-center split:bottom-6 split:left-20 split:right-[480px] split:top-6 split:lg:right-[540px]",
+                "absolute flex items-center justify-center split:inset-x-16 split:bottom-6 split:top-6",
                 inset
-                    ? "inset-x-4 bottom-[calc(var(--panel-height,344px)+32px)] top-[72px]"
-                    : "-inset-x-[25px]",
+                    ? "inset-x-4 bottom-9 top-16"
+                    : "-inset-x-[25px] bottom-5 top-9",
             )}
         >
             {children}
@@ -98,9 +91,7 @@ function PhotoBox({
 }
 
 function PhotoMessage({ children }: { children: React.ReactNode }) {
-    return (
-        <p className="glass-panel-solid mx-12 px-5 py-3 text-sm">{children}</p>
-    );
+    return <p className="mx-12 text-sm text-[#14181c]">{children}</p>;
 }
 
 function ProductPhoto({ src, priority }: { src: string; priority: boolean }) {
@@ -121,7 +112,7 @@ function ProductPhoto({ src, priority }: { src: string; priority: boolean }) {
     return (
         <PhotoBox inset={state === "plain"}>
             {state === "loading" && (
-                <div className="absolute h-10 w-10 animate-spin rounded-full border-4 border-white/50 border-t-primary-foreground" />
+                <div className="absolute h-8 w-8 animate-spin rounded-full border-2 border-black/10 border-t-black/50" />
             )}
             <Image
                 key={String(cors)}
@@ -154,7 +145,7 @@ function ProductPhoto({ src, priority }: { src: string; priority: boolean }) {
                     "h-auto max-h-full w-auto max-w-full",
                     state === "loading" && "invisible",
                     state === "blended" && "mix-blend-multiply",
-                    state === "plain" && "rounded-3xl",
+                    state === "plain" && "rounded-2xl",
                 )}
             />
         </PhotoBox>

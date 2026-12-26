@@ -1,18 +1,7 @@
 import {
-    DisplayName,
+    PRODUCT_LABELS,
     getEnabledProductsForCountry,
 } from "@/lib/printify/productsData";
-
-const PLURALS: Record<DisplayName, string> = {
-    "T Shirt": "T shirts",
-    Hoodie: "Hoodies",
-    Mug: "Mugs",
-    "Baseball Tee": "Baseball tees",
-    "Phone Case": "Phone cases",
-    Canvas: "Canvases",
-    Sweatshirt: "Sweatshirts",
-    Poster: "Posters",
-};
 
 export function ProductsSection({ country }: { country: string }) {
     // Visitors from elsewhere can still browse the GB range.
@@ -34,7 +23,7 @@ export function ProductsSection({ country }: { country: string }) {
                         key={displayName}
                         className="rounded-[14px] border border-glass-line bg-glass-fill px-4 py-2.5 text-[15px]"
                     >
-                        {PLURALS[displayName]}
+                        {PRODUCT_LABELS[displayName].many}
                     </li>
                 ))}
             </ul>

@@ -5,6 +5,7 @@ import {
     wantsTransparentBackground,
 } from "@/lib/addOptionsToPrompt";
 import { IMAGE_MODEL, TRANSPARENT_IMAGE_MODEL } from "@/lib/ai/models";
+import { removeFrame, wantsFrame } from "./removeFrame";
 
 const TRANSPARENT_ATTEMPTS = 2;
 const MIN_TRANSPARENT_SHARE = 0.1;
@@ -85,5 +86,12 @@ export async function generateImageBase64(prompt: string): Promise<string> {
             `Image model ${IMAGE_MODEL} returned no image (finishReason: ${result.finishReason})`,
         );
     }
-    return image.base64;
+    if (wantsFrame(prompt)) return image.base64;
+    try {
+        const picture = Buffer.from(image.base64, "base64");
+        return (await removeFrame(picture)).toString("base64");
+    } catch (error) {
+        console.error({ msg: "Couldn't check the image for a frame", error });
+        return image.base64;
+    }
 }

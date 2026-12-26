@@ -11,6 +11,6 @@ for (const [name, query] of [
         await expect(page.getByText("We can't find that design")).toBeVisible();
         await expect(page.getByText("XXPromptXX")).toHaveCount(0);
         await page.getByRole("link", { name: "Create a new design" }).click();
-        await page.waitForURL(/\/create/);
+        await expect(page.getByLabel("Your idea")).toBeVisible();
     });
 }

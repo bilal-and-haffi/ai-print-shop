@@ -13,12 +13,14 @@ export function RegenerateImageButton({
     location = "None",
     country,
     onGenerated,
+    className,
 }: {
     prompt: string;
     style?: string;
     location?: string;
     country: CountryCode;
     onGenerated?: (id: string) => void;
+    className?: string;
 }) {
     const [isGenerating, setIsGenerating] = useState(false);
     const router = useRouter();
@@ -73,6 +75,8 @@ export function RegenerateImageButton({
             type="button"
             data-testid="Generate new image with same prompt button"
             variant="outline"
+            aria-label="Try another version"
+            className={className}
             onClick={handleRegenerate}
             disabled={isGenerating}
         >

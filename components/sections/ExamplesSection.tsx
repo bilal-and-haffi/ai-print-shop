@@ -3,28 +3,22 @@ import { ExampleCard } from "../ExamplesCard";
 
 export function ExamplesSection({ country }: { country: string }) {
     return (
-        <div className="flex flex-col gap-8 2xl:flex-row">
-            {examples.map(
-                ({
-                    productType,
-                    targetProductType,
-                    prompt,
-                    imageSrc,
-                    imageAlt,
-                    printifyImageId,
-                }) => (
+        <section aria-labelledby="examples-title" className="space-y-6">
+            <h2
+                id="examples-title"
+                className="text-2xl font-semibold tracking-[-0.03em] md:text-3xl"
+            >
+                Made from a sentence
+            </h2>
+            <div className="grid gap-5 md:grid-cols-3">
+                {examples.map((example) => (
                     <ExampleCard
-                        productType={productType}
-                        targetProductType={targetProductType}
+                        key={example.imageSrc}
                         country={country}
-                        prompt={prompt}
-                        imageSrc={imageSrc}
-                        imageAlt={imageAlt}
-                        key={imageSrc}
-                        printifyImageId={printifyImageId}
+                        {...example}
                     />
-                ),
-            )}
-        </div>
+                ))}
+            </div>
+        </section>
     );
 }

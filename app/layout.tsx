@@ -1,21 +1,15 @@
 import type { Metadata, Viewport } from "next";
-import { Inter } from "next/font/google";
+import { Manrope } from "next/font/google";
 import "./globals.css";
-import { CardFooter } from "@/components/ui/card";
-import Link from "next/link";
-import { Button } from "@/components/ui/button";
-import { ThemeProvider } from "@/components/theme-provider";
 import { SiteAnalytics } from "@/components/SiteAnalytics";
-import { SiteHeader } from "@/components/SiteHeader";
 import { Toaster } from "@/components/ui/toaster";
 
-const inter = Inter({ subsets: ["latin"] });
+const manrope = Manrope({ subsets: ["latin"], variable: "--font-manrope" });
 
 export const viewport: Viewport = {
     initialScale: 1,
     width: "device-width",
-    maximumScale: 1,
-    userScalable: false,
+    themeColor: "#0a0f15",
 };
 
 export const metadata: Metadata = {
@@ -26,45 +20,17 @@ export const metadata: Metadata = {
     keywords: ["AI", "image", "print", "T-shirt", "clothes"],
 };
 
+/** Full-screen pages go straight in here. Others wrap themselves in PageShell. */
 export default function RootLayout({
     children,
 }: Readonly<{
     children: React.ReactNode;
 }>) {
     return (
-        <html
-            lang="en"
-            className="h-full overflow-x-hidden"
-            suppressHydrationWarning
-        >
-            <body
-                className={`${inter.className} flex h-full w-full flex-col overflow-x-hidden`}
-            >
+        <html lang="en" className={`dark ${manrope.variable}`}>
+            <body className="min-h-svh overflow-x-clip bg-background font-sans text-foreground antialiased">
                 <Toaster />
-
-                <SiteHeader />
-                <main className="flex w-11/12 flex-col items-center justify-center space-y-4 self-center pb-8 text-center">
-                    <ThemeProvider
-                        attribute="class"
-                        defaultTheme="dark"
-                        enableSystem
-                        disableTransitionOnChange
-                    >
-                        {children}
-                    </ThemeProvider>
-                </main>
-                <footer className="mt-auto w-full">
-                    <CardFooter className="p-0">
-                        <Button
-                            asChild
-                            className="focus:shadow-outline w-full rounded-none focus:outline-none"
-                        >
-                            <Link href="mailto:customer-service@ai-print-shop.com">
-                                Contact us at customer-service@ai-print-shop.com
-                            </Link>
-                        </Button>
-                    </CardFooter>
-                </footer>
+                {children}
                 <SiteAnalytics />
             </body>
         </html>

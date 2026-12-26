@@ -1,4 +1,4 @@
-import { expect, Page } from "@playwright/test";
+import { APIRequestContext, expect, Page } from "@playwright/test";
 
 let printifyAuthCheck: Promise<boolean> | undefined;
 
@@ -99,4 +99,17 @@ export async function continueFromImagePage(page: Page) {
     const continueButton = page.getByRole("button", { name: "Continue" });
     await expect(continueButton).toBeVisible({ timeout: 30_000 });
     await continueButton.click();
+}
+
+let testImage: Promise<string> | undefined;
+/** One stock image shared by all tests in the run: no AI cost. */
+export function createTestImage(request: APIRequestContext): Promise<string> {
+    testImage ??= (async () => {
+        const response = await request.post("/api/images/generate", {
+            data: { prompt: "test prompt", country: "GB" },
+        });
+        expect(response.status()).toBe(201);
+        return (await response.json()).id;
+    })();
+    return testImage;
 }

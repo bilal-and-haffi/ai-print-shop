@@ -13,16 +13,6 @@ export const examples: {
     printifyImageId: string;
 }[] = [
     {
-        productType: "T Shirts",
-        targetProductType: "T Shirt",
-        prompt: "A ninja making lemonade outdoors, in the style of anime.",
-        imageSrc:
-            "/in-this-style-anime-in-this-location-outdoors-a-ninja-making-lemonade.jpg",
-        imageAlt:
-            "A T shirt with a printed image of: In this style: Anime. In this location: Outdoors. A ninja making lemonade",
-        printifyImageId: "66981c740068169fdbc86e96",
-    },
-    {
         productType: "Hoodies",
         targetProductType: "Hoodie",
         prompt: "An astronaut playing on an old arcade game in space",
@@ -34,11 +24,11 @@ export const examples: {
     {
         productType: "Mugs",
         targetProductType: "Mug",
-        prompt: "A child playing with fire in space in the style of photograph.",
+        prompt: "A small astronaut playing with fire in space, as a photograph",
         imageSrc:
             "/in-this-style-photograph-in-this-location-space-a-child-playing-with-fire-on-a-white-background-2.jpg",
         imageAlt:
-            "A mug with a printed image of: In this style: Photograph. In this location: Space. A child playing with fire on a white background",
+            "A mug printed with a small astronaut playing with fire in space",
         printifyImageId: "669820bf5ee4247611d8757c",
     },
     {

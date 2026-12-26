@@ -2,49 +2,152 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Glass theme. Dark only: <html> always has the "dark" class. */
 @layer base {
     :root {
-        --background: 0 0% 100%;
-        --foreground: 240 10% 3.9%;
-        --card: 0 0% 100%;
-        --card-foreground: 240 10% 3.9%;
-        --popover: 0 0% 100%;
-        --popover-foreground: 240 10% 3.9%;
-        --primary: 240 5.9% 10%;
-        --primary-foreground: 0 0% 98%;
-        --secondary: 240 4.8% 95.9%;
-        --secondary-foreground: 240 5.9% 10%;
-        --muted: 240 4.8% 95.9%;
-        --muted-foreground: 240 3.8% 46.1%;
-        --accent: 240 4.8% 95.9%;
-        --accent-foreground: 240 5.9% 10%;
-        --destructive: 0 84.2% 60.2%;
-        --destructive-foreground: 0 0% 98%;
-        --border: 240 5.9% 90%;
-        --input: 240 5.9% 90%;
-        --ring: 240 5.9% 10%;
-        --radius: 0.5rem;
+        color-scheme: dark;
+
+        --background: 213 35% 6%;
+        --foreground: 207 65% 97%;
+        --card: 212 38% 9%;
+        --card-foreground: 207 65% 97%;
+        --popover: 212 38% 9%;
+        --popover-foreground: 207 65% 97%;
+        --primary: 206 100% 87%;
+        --primary-foreground: 207 55% 9%;
+        --secondary: 210 24% 15%;
+        --secondary-foreground: 207 65% 97%;
+        --muted: 210 24% 15%;
+        --muted-foreground: 209 31% 79%;
+        --accent: 210 24% 18%;
+        --accent-foreground: 207 65% 97%;
+        --destructive: 0 63% 31%;
+        --destructive-foreground: 207 65% 97%;
+        --border: 210 24% 23%;
+        --input: 210 24% 30%;
+        --ring: 206 100% 87%;
+        --radius: 0.875rem;
+
+        /* The glass itself */
+        --glass-panel: rgba(14, 22, 31, 0.78);
+        --glass-panel-solid: rgba(12, 20, 29, 0.9);
+        --glass-line: rgba(190, 220, 245, 0.22);
+        --glass-line-strong: rgba(190, 220, 245, 0.45);
+        --glass-fill: rgba(255, 255, 255, 0.07);
     }
 
-    .dark {
-        --background: 240 10% 3.9%;
-        --foreground: 0 0% 98%;
-        --card: 240 10% 3.9%;
-        --card-foreground: 0 0% 98%;
-        --popover: 240 10% 3.9%;
-        --popover-foreground: 0 0% 98%;
-        --primary: 0 0% 98%;
-        --primary-foreground: 240 5.9% 10%;
-        --secondary: 240 3.7% 15.9%;
-        --secondary-foreground: 0 0% 98%;
-        --muted: 240 3.7% 15.9%;
-        --muted-foreground: 240 5% 64.9%;
-        --accent: 240 3.7% 15.9%;
-        --accent-foreground: 0 0% 98%;
-        --destructive: 0 62.8% 30.6%;
-        --destructive-foreground: 0 0% 98%;
-        --border: 240 3.7% 15.9%;
-        --input: 240 3.7% 15.9%;
-        --ring: 240 4.9% 83.9%;
+    * {
+        @apply border-border;
+    }
+}
+
+@layer components {
+    .glass-panel,
+    .glass-panel-solid {
+        border: 1px solid var(--glass-line);
+        border-radius: 28px;
+        -webkit-backdrop-filter: blur(22px);
+        backdrop-filter: blur(22px);
+    }
+    .glass-panel {
+        background: var(--glass-panel);
+    }
+    .glass-panel-solid {
+        background: var(--glass-panel-solid);
+    }
+
+    .glass-hero {
+        background: radial-gradient(
+            circle at 50% 36%,
+            #86abcd 0%,
+            #3f6080 34%,
+            #14202c 68%,
+            #0a0f15 100%
+        );
+    }
+
+    /*
+     * Soft blue behind a product photo. The photo is multiplied onto it, which
+     * hides the photo's white background. Nothing between this element and the
+     * photo may create a stacking context (opacity, transform, filter,
+     * z-index), or the white comes back.
+     */
+    .glass-stage {
+        --stage-glow: #ddeaf5;
+        --stage-mid: #bdd3e6;
+        --stage-clear: rgba(189, 211, 230, 0);
+        --stage-top: #90adc7;
+        --stage-low: #85a3be;
+        background: radial-gradient(
+                ellipse 84% 46% at 50% 33%,
+                var(--stage-glow) 0%,
+                var(--stage-mid) 54%,
+                var(--stage-clear) 100%
+            ),
+            linear-gradient(
+                var(--stage-top) 0%,
+                var(--stage-low) 54%,
+                #15212d 78%,
+                #0a0f15 100%
+            );
+    }
+    /* White and light products would turn blue on the normal background. */
+    .glass-stage-pale {
+        --stage-glow: #f6fafd;
+        --stage-mid: #dce9f4;
+        --stage-clear: rgba(220, 233, 244, 0);
+        --stage-top: #dce9f4;
+        --stage-low: #d3e2ef;
+    }
+    /* The same background for small cards, without the dark lower half. */
+    .glass-stage-card {
+        background: radial-gradient(circle at 50% 42%, #ddeaf5 0%, #bdd3e6 80%);
+    }
+
+    @media (min-width: 768px) and (min-aspect-ratio: 1/1) {
+        .glass-hero {
+            background: radial-gradient(
+                circle at 32% 42%,
+                #86abcd 0%,
+                #3f6080 30%,
+                #14202c 64%,
+                #0a0f15 100%
+            );
+        }
+        .glass-stage {
+            background: radial-gradient(
+                    ellipse 46% 74% at 34% 46%,
+                    var(--stage-glow) 0%,
+                    var(--stage-mid) 54%,
+                    var(--stage-clear) 100%
+                ),
+                linear-gradient(
+                    90deg,
+                    var(--stage-top) 0%,
+                    var(--stage-low) 56%,
+                    #15212d 88%,
+                    #0a0f15 100%
+                );
+        }
+    }
+
+    /* A row that scrolls sideways: no scrollbar on touch, a thin one for mice. */
+    .glass-scroll-row {
+        display: flex;
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+    .glass-scroll-row::-webkit-scrollbar {
+        display: none;
+    }
+    @media (pointer: fine) {
+        .glass-scroll-row {
+            scrollbar-width: thin;
+            scrollbar-color: var(--glass-line-strong) transparent;
+        }
+        .glass-scroll-row::-webkit-scrollbar {
+            display: block;
+            height: 6px;
+        }
     }
 }

@@ -25,6 +25,7 @@ export async function isSellingPriceProfitable({
             print_provider_id,
             blueprint_id,
             deliveryCountry: country,
+            variantId: selectedVariant.id,
         })) / 100;
 
     const totalPrintifyCostInUsd =

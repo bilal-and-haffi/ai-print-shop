@@ -62,16 +62,19 @@ export function buildProductHref({
     productType,
     country,
     imageId,
+    options,
 }: {
     productType: DisplayName;
     country: string;
     imageId: string;
+    /** Choices that differ from the defaults, such as the colour. */
+    options?: Record<string, string>;
 }): string {
     const searchParams = new URLSearchParams();
     searchParams.set("country", country);
     searchParams.set("imageId", imageId);
-    const defaults = getDefaultOptionsForProduct(productType);
-    for (const [key, value] of Object.entries(defaults)) {
+    const chosen = { ...getDefaultOptionsForProduct(productType), ...options };
+    for (const [key, value] of Object.entries(chosen)) {
         searchParams.set(key, value);
     }
     return `/product/${encodeURIComponent(productType)}?${searchParams.toString()}`;

@@ -1,9 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
-import { PRODUCT_RANGE_IMAGE_ID, productPhotos } from "@/lib/examples";
+import { getRangeItem } from "@/lib/examples";
 import { getFromPrice } from "@/lib/pricing/getFromPrice";
-import { buildProductHref } from "@/lib/printify/defaultProductOptions";
 import {
     DisplayName,
     PRODUCT_LABELS,
@@ -30,24 +29,23 @@ export function ProductsSection({ country }: { country: string }) {
                     What we print on
                 </h2>
                 <p className="text-muted-foreground">
-                    One design works on everything. Prices include delivery.
+                    Any design works on all of them. Prices include delivery.
                 </p>
             </div>
             <ul className="cells grid-cols-2 md:grid-cols-4">
                 {products.map(({ displayName }) => (
                     <li key={displayName}>
                         <Link
-                            href={buildProductHref({
-                                productType: displayName,
-                                country: shopCountry,
-                                imageId: PRODUCT_RANGE_IMAGE_ID,
-                            })}
+                            href={getRangeItem(displayName, shopCountry).href}
                             className="group block h-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                         >
                             <div className="studio">
                                 <Image
                                     alt=""
-                                    src={productPhotos[displayName]}
+                                    src={
+                                        getRangeItem(displayName, shopCountry)
+                                            .photo
+                                    }
                                     width={800}
                                     height={800}
                                     sizes="(min-width: 768px) 300px, 50vw"

@@ -1,4 +1,6 @@
+import { buildProductHref } from "@/lib/printify/defaultProductOptions";
 import { DisplayName } from "@/lib/printify/productsData";
+import { CountryCode } from "@/lib/stripe/createCheckoutSession";
 
 /**
  * The home page's gift ideas. The prompts are as stored, options included, and
@@ -46,19 +48,87 @@ export const examples: {
     },
 ];
 
-/** The design shown on every product in "What we print on". */
+/**
+ * "From" prices are read from products made with this design, because those
+ * already exist for every product in GB and US.
+ */
 export const PRODUCT_RANGE_IMAGE_ID = examples[0].printifyImageId;
 
-export const productPhotos: Record<DisplayName, string> = {
-    "T Shirt": "/products/t-shirt.webp",
-    Hoodie: "/products/hoodie.webp",
-    Mug: "/products/mug.webp",
-    "Baseball Tee": "/products/baseball-tee.webp",
-    Sweatshirt: "/products/sweatshirt.webp",
-    Poster: "/products/poster.webp",
-    "Phone Case": "/products/phone-case.webp",
-    Canvas: "/products/canvas.webp",
+/**
+ * "What we print on": a different design for each product. The options are the
+ * ones in the photo, so the page opens on what was tapped. `us` is for a colour
+ * the US printer doesn't have.
+ */
+type Shown = { photo: string; options?: Record<string, string> };
+export const productRange: Record<
+    DisplayName,
+    Shown & { prompt: string; printifyImageId: string; us?: Shown }
+> = {
+    "T Shirt": {
+        prompt: "Transparent background. A hot air balloon with seventies stripes in orange, teal and cream, retro screen print",
+        photo: "/products/t-shirt.webp",
+        printifyImageId: "6b311ad26dca1c7e28efdc9c",
+        options: { color: "Navy" },
+    },
+    Hoodie: {
+        prompt: "Transparent background. A stag with wildflowers growing in its antlers, fine cream line drawing",
+        photo: "/products/hoodie.webp",
+        printifyImageId: "6b3119f9582dc120362e7c26",
+        options: { color: "Forest Green" },
+    },
+    Mug: {
+        prompt: "Transparent background. A grumpy ginger cat in a dressing gown holding a cup of tea, cartoon",
+        photo: "/products/mug.webp",
+        printifyImageId: "6b3119f88be457136455ec58",
+        options: { color: "Red" },
+    },
+    "Baseball Tee": {
+        prompt: "Transparent background. A dinosaur swinging a baseball bat, vintage comic book art",
+        photo: "/products/baseball-tee.webp",
+        printifyImageId: "6b3119f8ea51abe5f245d8e8",
+    },
+    Sweatshirt: {
+        prompt: "Transparent background. A sleeping fox made of autumn leaves and berries, botanical illustration",
+        photo: "/products/sweatshirt.webp",
+        printifyImageId: "6b3119f997f97fd0b668e411",
+        options: { color: "Sand" },
+        us: {
+            photo: "/products/sweatshirt-us.webp",
+            options: { color: "Navy" },
+        },
+    },
+    Poster: {
+        prompt: "Two red-crowned cranes flying over misty pine hills at dawn, Japanese woodblock print",
+        photo: "/products/poster.webp",
+        printifyImageId: "6b311acded72b527d8429ee8",
+        options: { size: '8" x 8"', scale: "1" },
+    },
+    "Phone Case": {
+        prompt: "Transparent background. A branch of ripe lemons with leaves and blossom, bold flat colours",
+        photo: "/products/phone-case.webp",
+        printifyImageId: "6b3119fa594a72ea6e9812ef",
+    },
+    Canvas: {
+        prompt: "Snowy mountains above a still lake at sunrise, thick oil paint",
+        photo: "/products/canvas.webp",
+        printifyImageId: "6b3119f2eb6c052260d2c8a2",
+    },
 };
+
+/** What a visitor from this country sees for a product, and its link. */
+export function getRangeItem(productType: DisplayName, country: CountryCode) {
+    const { printifyImageId, us, ...item } = productRange[productType];
+    const { photo, options } = country === "US" && us ? us : item;
+    return {
+        photo,
+        href: buildProductHref({
+            productType,
+            country,
+            imageId: printifyImageId,
+            options,
+        }),
+    };
+}
 
 /** Earlier examples. People may have saved links to them. */
 const PAST_EXAMPLES: Record<string, string> = {
@@ -71,5 +141,6 @@ const PAST_EXAMPLES: Record<string, string> = {
 };
 
 export const getExamplePrompt = (printifyImageId: string) =>
-    examples.find((example) => example.printifyImageId === printifyImageId)
-        ?.prompt ?? PAST_EXAMPLES[printifyImageId];
+    [...examples, ...Object.values(productRange)].find(
+        (design) => design.printifyImageId === printifyImageId,
+    )?.prompt ?? PAST_EXAMPLES[printifyImageId];

@@ -1,4 +1,5 @@
 import { devices, expect, Page, test } from "@playwright/test";
+import { getRangeItem } from "@/lib/examples";
 import { buildProductHref } from "@/lib/printify/defaultProductOptions";
 import { getEnabledProductsForCountry } from "@/lib/printify/productsData";
 import { CountryCode } from "@/lib/stripe/createCheckoutSession";
@@ -118,17 +119,10 @@ for (const country of ["GB", "US"] as const) {
     getEnabledProductsForCountry(country).forEach(({ displayName }, index) => {
         test(`${country}: ${displayName} shows the design and opens Stripe`, async ({
             page,
-            request,
         }) => {
-            const imageId = await createTestImage(request);
             await mockCountry(page, country);
-            await page.goto(
-                buildProductHref({
-                    productType: displayName,
-                    country,
-                    imageId,
-                }),
-            );
+            // The home page's own link, so the photos there can be compared.
+            await page.goto(getRangeItem(displayName, country).href);
             await waitForMockup(page);
             await shot(
                 page,

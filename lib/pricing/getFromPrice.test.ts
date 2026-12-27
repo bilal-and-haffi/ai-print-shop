@@ -4,7 +4,9 @@ jest.mock("@/db/printifyProduct", () => ({
 }));
 jest.mock("@/lib/printify/service", () => ({ retrieveAProduct: jest.fn() }));
 jest.mock("@/lib/printify/shipping/getShippingCostsInCents", () => ({
-    getShippingCostInCents: jest.fn().mockResolvedValue(400),
+    getShippingCostsInCents: jest
+        .fn()
+        .mockResolvedValue({ 1: 400, 2: 400, 3: 700, 4: 13000 }),
 }));
 jest.mock("@/lib/currency/getGBPToUSDRate", () => ({
     getGBPToUSDRate: jest.fn().mockResolvedValue(1.3),
@@ -24,20 +26,22 @@ describe("getFromPrice", () => {
         jest.spyOn(console, "warn").mockImplementation(() => undefined);
     });
 
-    it("prices the cheapest version that can be bought", async () => {
+    it("prices the cheapest version with its own delivery", async () => {
         getRow.mockResolvedValue({ printifyProductId: "p" });
         getProduct.mockResolvedValue({
             variants: [
-                { cost: 100, is_available: false },
-                { cost: 2500 },
-                { cost: 1500, is_available: true },
+                { id: 1, cost: 100, is_available: false },
+                { id: 2, cost: 2500 },
+                { id: 3, cost: 1500, is_available: true },
+                { id: 4, cost: 1400, is_available: true },
+                { id: 5, cost: 100, is_available: true }, // no delivery
             ],
         });
 
         expect(await getFromPrice({ productType: "Mug", country: "GB" })).toBe(
             computeSellingPriceFromInputs({
                 variantCostInCents: 1500,
-                shippingCostInCents: 400,
+                shippingCostInCents: 700,
                 gbpToUsdRate: 1.3,
                 country: "GB",
             }),

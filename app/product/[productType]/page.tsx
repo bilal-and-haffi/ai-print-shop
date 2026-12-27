@@ -22,7 +22,7 @@ import {
     getAvailablePositions,
     resolveValidPosition,
 } from "@/lib/printify/selectVariants";
-import { getShippingCostInCents } from "@/lib/printify/shipping/getShippingCostsInCents";
+import { getShippingCostsInCents } from "@/lib/printify/shipping/getShippingCostsInCents";
 import { CountryCode } from "@/lib/stripe/createCheckoutSession";
 
 export type Position = "front" | "back";
@@ -117,19 +117,18 @@ export default async function ProductTypePage({
         );
     }
 
-    const [catalogVariants, shippingCostInCents, gbpToUsdRate] =
-        await Promise.all([
-            fetchProductVariants(
-                productInfo.blueprintId,
-                productInfo.printProviderId,
-            ),
-            getShippingCostInCents({
-                blueprint_id: productInfo.blueprintId,
-                print_provider_id: productInfo.printProviderId,
-                deliveryCountry: country,
-            }),
-            getGBPToUSDRate(),
-        ]);
+    const [catalogVariants, shippingCosts, gbpToUsdRate] = await Promise.all([
+        fetchProductVariants(
+            productInfo.blueprintId,
+            productInfo.printProviderId,
+        ),
+        getShippingCostsInCents({
+            blueprint_id: productInfo.blueprintId,
+            print_provider_id: productInfo.printProviderId,
+            deliveryCountry: country,
+        }),
+        getGBPToUSDRate(),
+    ]);
 
     const availablePositions = getAvailablePositions(catalogVariants);
     const resolvedPosition = resolveValidPosition(position, availablePositions);
@@ -154,7 +153,11 @@ export default async function ProductTypePage({
 
     const productVariantIds = new Set(
         product.variants
-            .filter((variant) => variant.is_available !== false)
+            .filter(
+                (variant) =>
+                    variant.is_available !== false &&
+                    shippingCosts[variant.id] !== undefined,
+            )
             .map((variant) => variant.id),
     );
     const activeVariants = catalogVariants.filter((variant) =>
@@ -163,6 +166,8 @@ export default async function ProductTypePage({
 
     const pricesByVariantId: Record<number, number> = {};
     for (const variant of product.variants) {
+        const shippingCostInCents = shippingCosts[variant.id];
+        if (shippingCostInCents === undefined) continue;
         pricesByVariantId[variant.id] = computeSellingPriceFromInputs({
             variantCostInCents: variant.cost,
             shippingCostInCents,

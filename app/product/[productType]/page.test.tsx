@@ -15,7 +15,7 @@ jest.mock("@/lib/printify/product/getOrCreatePrintifyProduct", () => ({
     getOrCreatePrintifyProduct: jest.fn(),
 }));
 jest.mock("@/lib/printify/shipping/getShippingCostsInCents", () => ({
-    getShippingCostInCents: jest.fn().mockResolvedValue(400),
+    getShippingCostsInCents: jest.fn().mockResolvedValue({ 1: 400 }),
 }));
 jest.mock("@/components/country/CountryPicker", () => ({
     CountryPicker: () => null,

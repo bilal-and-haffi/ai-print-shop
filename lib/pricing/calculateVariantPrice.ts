@@ -56,6 +56,7 @@ export async function calculateAuthoritativeVariantPrice({
             blueprint_id: blueprintId,
             print_provider_id: printProviderId,
             deliveryCountry: country,
+            variantId: selectedVariant.id,
         }),
         getGBPToUSDRate(),
     ]);

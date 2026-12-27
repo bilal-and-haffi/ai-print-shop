@@ -7,7 +7,7 @@ import {
     getEnabledProductsForCountry,
 } from "@/lib/printify/productsData";
 import { retrieveAProduct } from "@/lib/printify/service";
-import { getShippingCostInCents } from "@/lib/printify/shipping/getShippingCostsInCents";
+import { getShippingCostsInCents } from "@/lib/printify/shipping/getShippingCostsInCents";
 import { CountryCode } from "@/lib/stripe/createCheckoutSession";
 import { computeSellingPriceFromInputs } from "./calculateVariantPrice";
 
@@ -33,28 +33,31 @@ export async function readFromPrice(
     });
     if (!row) throw new Error(`No ${productType} to read a price from yet`);
 
-    const [product, shippingCostInCents, gbpToUsdRate] = await Promise.all([
+    const [product, shippingCosts, gbpToUsdRate] = await Promise.all([
         retrieveAProduct(row.printifyProductId),
-        getShippingCostInCents({
+        getShippingCostsInCents({
             blueprint_id: info.blueprintId,
             print_provider_id: info.printProviderId,
             deliveryCountry: country,
         }),
         getGBPToUSDRate(),
     ]);
-    const costs = product.variants
-        .filter((variant) => variant.is_available !== false)
-        .map((variant) => variant.cost);
-    if (costs.length === 0) throw new Error(`${productType} is out of stock`);
-    return computeSellingPriceFromInputs({
-        variantCostInCents: Math.min(...costs),
-        shippingCostInCents,
-        gbpToUsdRate,
-        country,
+    const prices = product.variants.flatMap((variant) => {
+        const shippingCostInCents = shippingCosts[variant.id];
+        if (variant.is_available === false || shippingCostInCents === undefined)
+            return [];
+        return computeSellingPriceFromInputs({
+            variantCostInCents: variant.cost,
+            shippingCostInCents,
+            gbpToUsdRate,
+            country,
+        });
     });
+    if (prices.length === 0) throw new Error(`${productType} is out of stock`);
+    return Math.min(...prices);
 }
 
-const cachedFromPrice = unstable_cache(readFromPrice, ["from-price"], {
+const cachedFromPrice = unstable_cache(readFromPrice, ["from-price-by-size"], {
     revalidate: SIX_HOURS,
 });
 

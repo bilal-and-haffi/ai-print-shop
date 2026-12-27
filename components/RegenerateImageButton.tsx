@@ -72,13 +72,13 @@ export function RegenerateImageButton({
             <button
                 type="button"
                 data-testid="Generate new image with same prompt button"
-                aria-label="Try another version"
                 title="Try another version"
                 onClick={handleRegenerate}
                 disabled={isGenerating}
                 className={className}
             >
-                <RefreshCw aria-hidden className="h-5 w-5" strokeWidth={1.75} />
+                <RefreshCw aria-hidden className="h-4 w-4" />
+                Try again
             </button>
             {isGenerating && (
                 <MakingOverlay

@@ -89,49 +89,61 @@ export function DesignForm({
                 alertReason={blockedReason}
             />
 
-            <label htmlFor="prompt" className="sr-only">
-                Your idea
-            </label>
-            <input
-                id="prompt"
-                value={prompt}
-                onChange={(event) => setPrompt(event.target.value)}
-                required
-                maxLength={1000}
-                placeholder="An astronaut at an old arcade"
-                autoComplete="off"
-                enterKeyHint="go"
-                className="h-[54px] w-full rounded-xl border border-glass-line-strong bg-glass-fill px-4 text-base placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            />
-
-            <div
-                role="group"
-                aria-label="Style"
-                className="glass-scroll-row -mx-[18px] gap-2 px-[18px] split:-mx-7 split:px-7"
-            >
-                <Chip
-                    selected={transparent}
-                    onClick={() => setTransparent(!transparent)}
+            <div className="rounded-xl border border-line-strong bg-card transition-colors focus-within:border-foreground/60">
+                <label
+                    htmlFor="prompt"
+                    className="block px-4 pt-3.5 text-sm font-medium"
                 >
-                    Transparent
-                </Chip>
-                <span
-                    aria-hidden
-                    className="my-2.5 w-px flex-none bg-glass-line"
+                    Your idea
+                </label>
+                <textarea
+                    id="prompt"
+                    value={prompt}
+                    onChange={(event) => setPrompt(event.target.value)}
+                    onKeyDown={(event) => {
+                        // One idea, not an essay: Enter makes the design.
+                        if (
+                            event.key === "Enter" &&
+                            !event.shiftKey &&
+                            !event.nativeEvent.isComposing
+                        ) {
+                            event.preventDefault();
+                            event.currentTarget.form?.requestSubmit();
+                        }
+                    }}
+                    required
+                    rows={2}
+                    maxLength={1000}
+                    placeholder="A corgi in a spacesuit floating past the moon"
+                    autoComplete="off"
+                    enterKeyHint="go"
+                    className="block w-full resize-none bg-transparent px-4 pb-3 pt-1.5 text-base leading-relaxed placeholder:text-muted-foreground focus-visible:outline-none"
                 />
-                {styleOptions
-                    .filter((option) => option !== "None")
-                    .map((option: StyleOption) => (
-                        <Chip
-                            key={option}
-                            selected={style === option}
-                            onClick={() =>
-                                setStyle(style === option ? "None" : option)
-                            }
-                        >
-                            {option}
-                        </Chip>
-                    ))}
+                <div
+                    role="group"
+                    aria-label="Style"
+                    className="flex flex-wrap gap-2 border-t border-line p-3"
+                >
+                    {styleOptions
+                        .filter((option) => option !== "None")
+                        .map((option: StyleOption) => (
+                            <Chip
+                                key={option}
+                                selected={style === option}
+                                onClick={() =>
+                                    setStyle(style === option ? "None" : option)
+                                }
+                            >
+                                {option}
+                            </Chip>
+                        ))}
+                    <Chip
+                        selected={transparent}
+                        onClick={() => setTransparent(!transparent)}
+                    >
+                        No background
+                    </Chip>
+                </div>
             </div>
 
             {error && (
@@ -142,10 +154,13 @@ export function DesignForm({
             <Button
                 type="submit"
                 disabled={making}
-                className="h-[54px] rounded-xl text-base font-semibold"
+                className="h-12 rounded-lg text-base"
             >
                 Make my design
             </Button>
+            <p className="text-center text-sm text-muted-foreground">
+                Free to design. Delivery included.
+            </p>
         </form>
     );
 }
@@ -165,10 +180,10 @@ function Chip({
             aria-pressed={selected}
             onClick={onClick}
             className={cn(
-                "h-11 flex-none rounded-xl border px-3.5 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+                "h-11 rounded-full border px-4 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                 selected
                     ? "border-foreground bg-foreground text-background"
-                    : "border-glass-line text-foreground",
+                    : "border-line text-muted-foreground hover:border-line-strong hover:text-foreground",
             )}
         >
             {children}

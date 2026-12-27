@@ -14,6 +14,7 @@ import {
     ProductVariant,
     RetrieveProductResponse,
 } from "@/interfaces/PrintifyTypes";
+import { splitPromptOptions } from "@/lib/addOptionsToPrompt";
 import { photoUrlForPlacement } from "@/lib/images/photoUrlForPlacement";
 import { buildProductHref } from "@/lib/printify/defaultProductOptions";
 import {
@@ -21,6 +22,7 @@ import {
     getEnabledProductsForCountry,
     PRODUCT_LABELS,
 } from "@/lib/printify/productsData";
+import { FABRICS } from "@/lib/printify/sizing";
 import {
     applyOptionChange,
     getCompatibleOptionValues,
@@ -33,17 +35,19 @@ import { CountrySetter } from "../country/CountrySetter";
 import { SaveForLaterDialogueAndButton } from "../dialogues/SaveForLaterDialogueAndButton";
 import { SmallLoadingSpinner } from "../loading/SmallLoadingSpinner";
 import { PageShell } from "../PageShell";
+import { DELIVERY_PROMISE, FAULT_PROMISE, PromiseText } from "../Promises";
 import { RegenerateImageButton } from "../RegenerateImageButton";
 import { SiteFooter } from "../SiteFooter";
+import { SizeTable } from "../SizeTable";
 import { OptionChoices, PlacementChoices, Swatch } from "./ChoiceEditors";
 import { ProductPhotos } from "./ProductPhotos";
 
 const PRODUCT_ROW = "product";
 const DESIGN_ROW = "design";
 
-/** Plain dark icons on the light studio background. */
+/** Light buttons with words, on the studio background. */
 const stageButton =
-    "grid h-11 w-11 place-items-center rounded-full text-[#14181c] hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#14181c] disabled:opacity-50";
+    "flex h-11 items-center gap-1.5 rounded-lg border border-black/10 bg-white/80 px-3 text-sm font-medium text-black hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black disabled:opacity-50";
 
 const rowButton =
     "rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
@@ -337,7 +341,12 @@ export function ProductDetails({
     const rows = optionTypes
         .map((type) => ({
             id: type,
-            label: type === "color" ? "Colour" : capitalize(type),
+            label:
+                type === "color"
+                    ? country === "US"
+                        ? "Color"
+                        : "Colour"
+                    : capitalize(type),
             values: getCompatibleOptionValues(
                 variants,
                 optionTypes,
@@ -349,14 +358,14 @@ export function ProductDetails({
         .sort((a, b) => Number(b.id === "color") - Number(a.id === "color"));
     const openOption = rows.find(({ id }) => id === openRow);
     const label = PRODUCT_LABELS[productType].one;
+    const fabric = FABRICS[productType];
     const openLabel =
         openOption?.label ?? (openRow === DESIGN_ROW ? "Design" : "Product");
 
     return (
         <>
             <main className="flex min-h-svh flex-col split:flex-row">
-                <h1 className="sr-only">{label}</h1>
-                <div className="relative -mb-5 min-h-[300px] flex-1 split:mb-0">
+                <div className="relative -mb-5 min-h-[46svh] flex-1 split:mb-0">
                     <ProductPhotos
                         images={photos}
                         position={appliedPlacement.position}
@@ -371,11 +380,11 @@ export function ProductDetails({
                         >
                             <ChevronLeft
                                 aria-hidden
-                                className="h-6 w-6"
-                                strokeWidth={1.75}
+                                className="-ml-1 h-4 w-4"
                             />
+                            Edit
                         </Link>
-                        <div className="flex">
+                        <div className="flex gap-2">
                             <RegenerateImageButton
                                 prompt={prompt}
                                 country={country}
@@ -394,50 +403,21 @@ export function ProductDetails({
                     {placementUpdating && (
                         <p
                             role="status"
-                            className="absolute left-1/2 top-2 flex h-11 -translate-x-1/2 items-center whitespace-nowrap text-sm font-medium text-[#14181c] split:top-4"
+                            className="absolute left-1/2 top-16 flex h-9 -translate-x-1/2 items-center whitespace-nowrap rounded-lg bg-black px-3 text-sm font-medium text-white"
                         >
                             Updating mockups...
                         </p>
                     )}
                 </div>
 
-                <div className="relative rounded-t-[20px] bg-background px-5 pb-5 pt-5 split:flex split:w-[400px] split:flex-none split:flex-col split:justify-center split:rounded-none split:px-8 split:lg:w-[440px]">
+                <div className="relative rounded-t-2xl border-t border-line bg-background px-4 pt-5 split:flex split:w-[400px] split:flex-none split:flex-col split:justify-center split:rounded-none split:border-l split:border-t-0 split:px-8 split:lg:w-[460px]">
                     <div className="mx-auto w-full max-w-[560px]">
-                        <div className="flex items-start justify-between gap-4">
-                            <div>
-                                <button
-                                    type="button"
-                                    id={`row-${PRODUCT_ROW}`}
-                                    aria-label={`Change product: ${label}`}
-                                    aria-expanded={openRow === PRODUCT_ROW}
-                                    onClick={() =>
-                                        setOpenRow(
-                                            openRow === PRODUCT_ROW
-                                                ? undefined
-                                                : PRODUCT_ROW,
-                                        )
-                                    }
-                                    className={cn(
-                                        rowButton,
-                                        "-my-2 flex h-11 items-center gap-1 text-xl font-semibold tracking-[-0.01em]",
-                                    )}
-                                >
-                                    {label}
-                                    <ChevronRight
-                                        aria-hidden
-                                        className="h-4 w-4 rotate-90 text-muted-foreground"
-                                    />
-                                </button>
-                                <p className="mt-0.5 text-[13px] text-muted-foreground">
-                                    Delivery included
-                                </p>
-                            </div>
-                            {price && (
-                                <strong className="text-xl font-semibold tabular-nums leading-7">
-                                    {price}
-                                </strong>
-                            )}
-                        </div>
+                        <h1 className="text-2xl font-semibold tracking-[-0.04em]">
+                            {label}
+                        </h1>
+                        <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">
+                            &ldquo;{splitPromptOptions(prompt).text}&rdquo;
+                        </p>
 
                         {!selectedVariant && (
                             <p role="alert" className="mt-3 text-sm">
@@ -462,7 +442,7 @@ export function ProductDetails({
                                         onClick={() => setOpenRow(undefined)}
                                         className={cn(
                                             rowButton,
-                                            "-mr-3 h-11 px-3 font-medium text-primary",
+                                            "-mr-3 h-11 px-3 font-medium text-foreground",
                                         )}
                                     >
                                         Done
@@ -552,6 +532,13 @@ export function ProductDetails({
                             </div>
                         ) : (
                             <div className="mt-2">
+                                <Row
+                                    id={PRODUCT_ROW}
+                                    label="Product"
+                                    value={label}
+                                    actionLabel={`Change product: ${label}`}
+                                    onOpen={() => setOpenRow(PRODUCT_ROW)}
+                                />
                                 {rows.map(({ id, label, values }) => (
                                     <Row
                                         key={id}
@@ -593,11 +580,42 @@ export function ProductDetails({
                             </div>
                         )}
 
-                        {/* Sticks to the screen when the panel is taller. */}
-                        <div className="sticky bottom-0 bg-background pb-1 pt-4">
+                        <ul className="space-y-4 py-6">
+                            {[DELIVERY_PROMISE, FAULT_PROMISE].map(
+                                (promise) => (
+                                    <li
+                                        key={promise.title}
+                                        className="flex gap-3"
+                                    >
+                                        <PromiseText {...promise} />
+                                    </li>
+                                ),
+                            )}
+                        </ul>
+                        {fabric && (
+                            <div className="border-b border-line">
+                                <Detail title="Size guide">
+                                    <SizeTable />
+                                </Detail>
+                                <Detail title="Fabric">{fabric}</Detail>
+                            </div>
+                        )}
+
+                        {/* Price and button never leave the screen. */}
+                        <div className="sticky bottom-0 -mx-4 flex items-center gap-5 border-t border-line bg-background px-4 py-3 split:mx-0 split:border-t-0 split:px-0 split:py-5">
+                            {price && (
+                                <div className="flex-none">
+                                    <strong className="block text-xl font-semibold tabular-nums leading-6 tracking-[-0.02em]">
+                                        {price}
+                                    </strong>
+                                    <span className="text-xs text-muted-foreground">
+                                        Delivery included
+                                    </span>
+                                </div>
+                            )}
                             <Button
                                 onClick={onClick}
-                                className="h-[52px] w-full rounded-xl text-base font-semibold"
+                                className="h-12 flex-1 rounded-lg text-base"
                                 disabled={
                                     !price ||
                                     checkoutLoading ||
@@ -605,7 +623,7 @@ export function ProductDetails({
                                 }
                             >
                                 {checkoutLoading ? (
-                                    <SmallLoadingSpinner className="fill-white" />
+                                    <SmallLoadingSpinner className="fill-black" />
                                 ) : (
                                     "Buy now"
                                 )}
@@ -619,16 +637,47 @@ export function ProductDetails({
     );
 }
 
+function Detail({
+    title,
+    children,
+}: {
+    title: string;
+    children: React.ReactNode;
+}) {
+    return (
+        <details className="group border-t border-line">
+            <summary
+                className={cn(
+                    rowButton,
+                    "flex h-[54px] cursor-pointer list-none items-center justify-between text-[15px] [&::-webkit-details-marker]:hidden",
+                )}
+            >
+                {title}
+                <ChevronRight
+                    aria-hidden
+                    className="-mr-1 h-4 w-4 text-muted-foreground group-open:rotate-90"
+                />
+            </summary>
+            <div className="pb-5 text-sm leading-relaxed text-muted-foreground">
+                {children}
+            </div>
+        </details>
+    );
+}
+
 function Row({
     id,
     label,
     value,
+    actionLabel,
     onOpen,
     children,
 }: {
     id: string;
     label: string;
     value?: string;
+    /** Read out in place of "label: value". */
+    actionLabel?: string;
     onOpen?: () => void;
     children?: React.ReactNode;
 }) {
@@ -648,13 +697,13 @@ function Row({
         </>
     );
     const className =
-        "flex h-[54px] w-full items-center justify-between gap-4 border-b border-white/10 text-[15px]";
+        "flex h-[54px] w-full items-center justify-between gap-4 border-b border-line text-[15px]";
     if (!onOpen) return <div className={className}>{content}</div>;
     return (
         <button
             type="button"
             id={`row-${id}`}
-            aria-label={`${label}: ${value}`}
+            aria-label={actionLabel ?? `${label}: ${value}`}
             onClick={onOpen}
             className={cn(
                 className,

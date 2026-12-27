@@ -1,18 +1,31 @@
 import Link from "next/link";
+import { Logo } from "./Logo";
 
 const linkClass =
-    "flex min-h-11 min-w-11 items-center justify-end text-[15px] hover:text-white";
+    "min-h-11 items-center px-3 text-sm text-muted-foreground transition-colors hover:text-foreground";
 
 export function SiteHeader() {
     return (
-        <header className="sticky top-0 z-40 w-full border-b border-glass-line bg-background/90 backdrop-blur-xl">
-            <div className="flex items-center justify-between px-5 py-2 md:px-8">
-                <Link className={`${linkClass} font-bold`} href="/">
-                    AI Print Shop
-                </Link>
-                <Link className={`${linkClass} font-semibold`} href="/support">
-                    Help
-                </Link>
+        <header className="sticky top-0 z-30 w-full border-b border-line bg-background/80 backdrop-blur-md">
+            <div className="mx-auto flex h-16 max-w-[1200px] items-center justify-between px-4 md:px-6">
+                <Logo />
+                <nav aria-label="Main" className="-mr-3 flex">
+                    <Link
+                        className={`${linkClass} hidden sm:flex`}
+                        href="/#examples"
+                    >
+                        Gift ideas
+                    </Link>
+                    <Link
+                        className={`${linkClass} hidden sm:flex`}
+                        href="/#products"
+                    >
+                        Products
+                    </Link>
+                    <Link className={`${linkClass} flex`} href="/support">
+                        Help
+                    </Link>
+                </nav>
             </div>
         </header>
     );

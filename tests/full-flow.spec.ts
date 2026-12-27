@@ -81,7 +81,7 @@ test("GB: prompt to paid order, with a transparent AI design on a T shirt", asyn
     await page.goto("/");
     const prompt = "A cheerful cartoon fox playing an electric guitar";
     await page.getByLabel("Your idea").fill(prompt);
-    await page.getByRole("button", { name: "Transparent" }).click();
+    await page.getByRole("button", { name: "No background" }).click();
     await shot(page, "1-1-home");
 
     await page.getByRole("button", { name: "Make my design" }).click();

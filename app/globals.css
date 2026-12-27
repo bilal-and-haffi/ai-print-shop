@@ -2,61 +2,59 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Glass theme. Dark only: <html> always has the "dark" class. */
+/* Black, white and hairlines. Dark only: <html> always has the "dark" class. */
 @layer base {
     :root {
         color-scheme: dark;
 
-        --background: 213 35% 6%;
-        --foreground: 207 65% 97%;
-        --card: 212 38% 9%;
-        --card-foreground: 207 65% 97%;
-        --popover: 212 38% 9%;
-        --popover-foreground: 207 65% 97%;
-        --primary: 206 100% 87%;
-        --primary-foreground: 207 55% 9%;
-        --secondary: 210 24% 15%;
-        --secondary-foreground: 207 65% 97%;
-        --muted: 210 24% 15%;
-        --muted-foreground: 209 31% 79%;
-        --accent: 210 24% 18%;
-        --accent-foreground: 207 65% 97%;
+        --background: 0 0% 0%;
+        --foreground: 0 0% 93%;
+        --card: 0 0% 4%;
+        --card-foreground: 0 0% 93%;
+        --popover: 0 0% 4%;
+        --popover-foreground: 0 0% 93%;
+        --primary: 0 0% 93%;
+        --primary-foreground: 0 0% 4%;
+        --secondary: 0 0% 10%;
+        --secondary-foreground: 0 0% 93%;
+        --muted: 0 0% 10%;
+        --muted-foreground: 0 0% 63%;
+        --accent: 0 0% 12%;
+        --accent-foreground: 0 0% 93%;
         --destructive: 0 63% 31%;
-        --destructive-foreground: 207 65% 97%;
-        --border: 210 24% 23%;
-        --input: 210 24% 30%;
-        --ring: 206 100% 87%;
-        --radius: 0.875rem;
+        --destructive-foreground: 0 0% 98%;
+        --border: 0 0% 15%;
+        --input: 0 0% 21%;
+        --ring: 211 100% 64%;
+        --radius: 0.5rem;
 
-        /* The glass itself */
-        --glass-panel: rgba(14, 22, 31, 0.78);
-        --glass-line: rgba(190, 220, 245, 0.22);
-        --glass-line-strong: rgba(190, 220, 245, 0.45);
-        --glass-fill: rgba(255, 255, 255, 0.07);
+        /* Hairlines and quiet fills */
+        --line: rgba(255, 255, 255, 0.145);
+        --line-strong: rgba(255, 255, 255, 0.28);
+        --fill: rgba(255, 255, 255, 0.05);
     }
 
     * {
         @apply border-border;
     }
+
+    html {
+        scroll-padding-top: 5rem;
+    }
 }
 
 @layer components {
-    .glass-panel {
-        background: var(--glass-panel);
-        border: 1px solid var(--glass-line);
-        border-radius: 28px;
-        -webkit-backdrop-filter: blur(22px);
-        backdrop-filter: blur(22px);
+    /* The ruled page: hairlines down both sides, one between sections. */
+    .frame {
+        @apply mx-auto w-full max-w-[1200px] border-line xl:border-x;
     }
 
-    .glass-hero {
-        background: radial-gradient(
-            circle at 50% 36%,
-            #86abcd 0%,
-            #3f6080 34%,
-            #14202c 68%,
-            #0a0f15 100%
-        );
+    /* Cells separated by single hairlines, whatever the number of columns. */
+    .cells {
+        @apply grid gap-px overflow-hidden;
+    }
+    .cells > * {
+        box-shadow: 0 0 0 1px hsl(var(--border));
     }
 
     /*
@@ -68,41 +66,9 @@
     .studio {
         background: radial-gradient(
             ellipse 80% 60% at 50% 45%,
-            #f3f4f5,
-            #d5d8db 75%,
-            #c5c9cd
+            #f5f5f5,
+            #dedede 75%,
+            #cfcfcf
         );
-    }
-
-    @media (min-width: 768px) and (min-aspect-ratio: 1/1) {
-        .glass-hero {
-            background: radial-gradient(
-                circle at 32% 42%,
-                #86abcd 0%,
-                #3f6080 30%,
-                #14202c 64%,
-                #0a0f15 100%
-            );
-        }
-    }
-
-    /* A row that scrolls sideways: no scrollbar on touch, a thin one for mice. */
-    .glass-scroll-row {
-        display: flex;
-        overflow-x: auto;
-        scrollbar-width: none;
-    }
-    .glass-scroll-row::-webkit-scrollbar {
-        display: none;
-    }
-    @media (pointer: fine) {
-        .glass-scroll-row {
-            scrollbar-width: thin;
-            scrollbar-color: var(--glass-line-strong) transparent;
-        }
-        .glass-scroll-row::-webkit-scrollbar {
-            display: block;
-            height: 6px;
-        }
     }
 }

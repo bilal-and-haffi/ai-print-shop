@@ -16,7 +16,7 @@ const choiceClass = (selected: boolean) =>
         focusRing,
         selected
             ? "border-foreground bg-foreground text-background"
-            : "border-glass-line text-foreground hover:border-glass-line-strong",
+            : "border-line text-foreground hover:border-line-strong",
     );
 
 /** A colour's dot. Two-tone products get half of each. */

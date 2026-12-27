@@ -7,6 +7,7 @@ Next.js 15, React, TypeScript, Tailwind, Vercel AI SDK + AI Gateway (Gemini, plu
 ## Where things live
 
 - `app/`: pages and API routes (`app/api/webhooks/pi_success` is the Stripe webhook, the only path that sends an order to Printify).
+- `app/payment/success`: finds the order by Stripe session id, never by our order number, which anyone could guess. The webhook sends the order emails, not this page.
 - `lib/`: pricing (profit check per variant), currency, AI prompt screening and image models, Printify and Stripe clients, email.
 - `lib/ai/models.ts`: every AI model. Gemini does prompt screening and normal images. OpenAI is used only for transparent backgrounds, which Bilal agreed to on 25 Dec 2026. Ask him before using it for anything else.
 - `components/PageShell.tsx`: header, centred column and footer. The home and product pages are full-screen and don't use it, so a new route needs a `layout.tsx` that exports it.

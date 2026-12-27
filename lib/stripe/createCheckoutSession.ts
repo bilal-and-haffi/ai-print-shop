@@ -92,7 +92,8 @@ export async function createCheckoutSession(params: checkOutSessionParams) {
             },
         },
         mode: "payment",
-        success_url: `${origin}/payment/success?orderId=${internalOrderId}`,
+        // Stripe fills in the session id. Our order number would be guessable.
+        success_url: `${origin}/payment/success?session_id={CHECKOUT_SESSION_ID}`,
         cancel_url: referer,
         automatic_tax: {
             enabled: true,

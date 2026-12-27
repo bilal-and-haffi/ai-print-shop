@@ -15,18 +15,21 @@ const escapeHtml = (value: string) =>
  */
 export function orderConfirmationEmailHtml({
     firstName,
-    printifyConnectUrl,
+    trackingUrl,
 }: {
     firstName: string;
-    printifyConnectUrl: string;
+    trackingUrl?: string;
 }): string {
+    const trackingLink = trackingUrl
+        ? `
+        <li><a href="${escapeHtml(trackingUrl)}">Track order</a></li>`
+        : "";
     return `<div>
-    <p>Hi ${escapeHtml(firstName)},</p>
+    <p>Hi ${escapeHtml(firstName || "there")},</p>
     <p>Your order has been confirmed!</p>
-    <p>Thank you for shopping with AI Print Shop :)</p>
+    <p>Thank you for shopping with AI Print Shop.</p>
     <p>Links:</p>
-    <ul>
-        <li><a href="${escapeHtml(printifyConnectUrl)}">Track order</a></li>
+    <ul>${trackingLink}
         <li><a href="https://www.ai-print-shop.com/">Continue shopping</a></li>
         <li><a href="mailto:customer-service@ai-print-shop.com">Email us</a></li>
         <li><a href="https://www.ai-print-shop.com/support">Leave feedback</a></li>

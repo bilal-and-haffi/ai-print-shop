@@ -1,15 +1,5 @@
-import { Button } from "@/components/ui/button";
-import {
-    addEmailIdToOrderTable,
-    getEmailIdFromOrderTable,
-    getOrderById,
-} from "@/db/order";
-import { getOrderDetails } from "@/lib/printify/service";
 import Link from "next/link";
-import { Suspense } from "react";
-import { type PrintifyOrderResponse } from "@/interfaces/PrintifyTypes";
-import { type OrderRow } from "@/db/order";
-import { sendOrderConfirmationEmail } from "@/lib/email/sendOrderConfirmationEmail";
+import { Button } from "@/components/ui/button";
 import {
     Card,
     CardContent,
@@ -17,131 +7,105 @@ import {
     CardHeader,
     CardTitle,
 } from "@/components/ui/card";
-import { sendEmail } from "@/lib/email/sendEmail";
+import { getOrderByStripeSessionId, type OrderRow } from "@/db/order";
+import { getTrackingUrl } from "@/lib/printify/getTrackingUrl";
 
 export const dynamic = "force-dynamic";
 
-const pollForInternalOrder = async (
-    internalOrderId: number,
-): Promise<OrderRow> => {
-    const order = await getOrderById(internalOrderId);
-    if (order.printifyOrderId) {
-        return order;
-    } else {
-        await new Promise((resolve) => setTimeout(resolve, 1000));
-        return pollForInternalOrder(internalOrderId);
-    }
-};
+const ATTEMPTS = 10;
 
-const pollForPrintifyOrder = async (
-    printifyOrderId: string,
-): Promise<PrintifyOrderResponse> => {
-    const order = await getOrderDetails(printifyOrderId);
-    if (order.printify_connect) {
-        return order;
-    } else {
+/** The payment webhook usually places the order a moment after Stripe redirects here. */
+async function waitForPlacedOrder(
+    sessionId: string,
+): Promise<OrderRow | undefined> {
+    let order = await getOrderByStripeSessionId(sessionId);
+    for (
+        let attempt = 1;
+        order && !order.printifyOrderId && attempt < ATTEMPTS;
+        attempt++
+    ) {
         await new Promise((resolve) => setTimeout(resolve, 1000));
-        return pollForPrintifyOrder(printifyOrderId);
+        order = await getOrderByStripeSessionId(sessionId);
     }
-};
+    return order;
+}
 
-export default async function Page(params: {
-    searchParams: Promise<{ orderId: string }>;
+/**
+ * Looks orders up by Stripe's session id, which can't be guessed. Never accept
+ * our own order number here: it counts up, so anyone could open other orders.
+ */
+export default async function Page({
+    searchParams,
+}: {
+    searchParams: Promise<{ session_id?: string | string[] }>;
 }) {
-    const { orderId } = await params.searchParams;
-    const internalOrderId = Number(orderId);
-    const { printifyOrderId } = await pollForInternalOrder(internalOrderId);
+    const { session_id: sessionId } = await searchParams;
+    const order =
+        typeof sessionId === "string" && sessionId.startsWith("cs_")
+            ? await waitForPlacedOrder(sessionId)
+            : undefined;
 
-    if (!printifyOrderId) {
-        console.log("No printify order id for internal order", internalOrderId);
-        throw new Error("No printify order id");
+    if (!order) {
+        return (
+            <Card className="w-full p-4 md:w-2/3">
+                <CardHeader>
+                    <CardTitle>We can&apos;t find that order</CardTitle>
+                </CardHeader>
+                <CardContent>
+                    <p>
+                        The link may be incomplete. If you have paid, your
+                        confirmation will arrive by email.
+                    </p>
+                </CardContent>
+                <CardFooter>
+                    <Button asChild className="w-full">
+                        <Link href="/support">Contact us</Link>
+                    </Button>
+                </CardFooter>
+            </Card>
+        );
     }
 
-    const printifyOrder = await pollForPrintifyOrder(printifyOrderId);
-
-    await handleSuccessEmails({
-        internalOrderId,
-        printifyOrder,
-        printifyOrderId,
-    });
+    const isPaid = order.status !== "payment_pending";
+    const trackingUrl = order.printifyOrderId
+        ? await getTrackingUrl(order.printifyOrderId, 5)
+        : undefined;
 
     return (
         <Card className="w-full p-4 md:w-2/3">
             <CardHeader>
-                <CardTitle>Your order has been confirmed!</CardTitle>
+                <CardTitle>
+                    {isPaid
+                        ? "Your order has been confirmed!"
+                        : "We're confirming your payment"}
+                </CardTitle>
             </CardHeader>
-            <CardContent>
-                <p>A confirmation has been sent to your email</p>
-                <br />
-                <p>Thank you for shopping with us. </p>
-                <br />
-                <p>We hope you love your product!</p>
+            <CardContent className="space-y-4">
+                {isPaid ? (
+                    <>
+                        <p>We&apos;ll email your confirmation shortly.</p>
+                        <p>Thank you for shopping with us.</p>
+                    </>
+                ) : (
+                    <p>
+                        This can take a few minutes. We&apos;ll email you as
+                        soon as your order is confirmed.
+                    </p>
+                )}
             </CardContent>
             <CardFooter className="flex flex-col gap-4 md:flex-row md:justify-normal">
-                <Link className="w-full" href="/">
-                    <Button className="w-full">Continue shopping</Button>
-                </Link>
-                <Suspense fallback={<div>Loading...</div>}>
-                    <Link
-                        className="w-full"
-                        href={printifyOrder.printify_connect.url}
-                    >
-                        <Button className="w-full">Track order</Button>
-                    </Link>
-                </Suspense>
-                <Link className="w-full" href="/support">
-                    <Button className="w-full">Leave feedback</Button>
-                </Link>
+                {trackingUrl && (
+                    <Button asChild className="w-full">
+                        <Link href={trackingUrl}>Track order</Link>
+                    </Button>
+                )}
+                <Button asChild variant="secondary" className="w-full">
+                    <Link href="/">Continue shopping</Link>
+                </Button>
+                <Button asChild variant="secondary" className="w-full">
+                    <Link href="/support">Contact us</Link>
+                </Button>
             </CardFooter>
         </Card>
     );
-}
-
-async function handleSuccessEmails({
-    internalOrderId,
-    printifyOrder,
-    printifyOrderId,
-}: {
-    internalOrderId: any;
-    printifyOrder: any;
-    printifyOrderId: any;
-}) {
-    try {
-        const existingEmailId = await getEmailIdFromOrderTable({
-            internalOrderId,
-        });
-        const hasSentEmailAlready = Boolean(existingEmailId);
-
-        console.log({ emailId: existingEmailId, hasSentEmailAlready });
-
-        if (hasSentEmailAlready) {
-            console.log(
-                "Email has already been sent so skipping email sending",
-            );
-        } else {
-            const emailId = await sendOrderConfirmationEmail(
-                printifyOrder.address_to.email,
-                printifyOrder.address_to.first_name,
-                printifyOrder.printify_connect.url,
-            );
-            if (emailId) {
-                addEmailIdToOrderTable({ internalOrderId, emailId });
-            }
-            await sendEmail({
-                emailAddress: "bilal@ai-print-shop.com",
-                body: `We have an order to handle: Printify Order Id: ${printifyOrderId}`,
-                subject: "We have an order to handle",
-            });
-            await sendEmail({
-                emailAddress: "bilalm354@gmail.com",
-                body: `We have an order to handle: Printify Order Id: ${printifyOrderId}`,
-                subject: "We have an order to handle",
-            });
-        }
-    } catch (error) {
-        console.error({
-            msg: "Error with email sending after payment success. Resuming.",
-            error,
-        });
-    }
 }

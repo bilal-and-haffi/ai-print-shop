@@ -1,60 +1,44 @@
 import { Resend } from "resend";
-import { z } from "zod";
 import { orderConfirmationEmailHtml } from "./orderConfirmationEmailHtml";
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
-const sendOrderConfirmationEmailParamsSchema = z.object({
-    emailAddress: z.string(),
-    firstName: z.string(),
-    printifyConnectUrl: z.string(),
-});
-
-export async function sendOrderConfirmationEmail(
-    emailAddress: string,
-    firstName: string,
-    printifyConnectUrl: string,
-) {
+/** Throws when the email isn't accepted. */
+export async function sendOrderConfirmationEmail({
+    emailAddress,
+    firstName,
+    trackingUrl,
+    internalOrderId,
+}: {
+    emailAddress: string;
+    firstName: string;
+    /** Missing when Printify hasn't made the tracking page yet. */
+    trackingUrl?: string;
+    internalOrderId: number;
+}): Promise<string | undefined> {
     if (
         emailAddress === "do-not-send@ai-print-shop.com" ||
         emailAddress === "do-not-send-us@ai-print-shop.com"
     ) {
-        console.log({ msg: "Not sending email", emailAddress });
+        console.log({ msg: "Not sending email", internalOrderId });
         return;
     }
-    try {
-        sendOrderConfirmationEmailParamsSchema.parse({
-            emailAddress,
-            firstName,
-            printifyConnectUrl,
-        });
-
-        console.log({
-            msg: "sendOrderConfirmationEmail",
-            emailAddress,
-            firstName,
-            printifyConnectUrl,
-        });
-        const { data, error } = await resend.emails.send({
+    const { data, error } = await resend.emails.send(
+        {
             from: "AI Print Shop <no-reply@ai-print-shop.com>",
             to: emailAddress,
             subject: "Order Confirmation",
-            html: orderConfirmationEmailHtml({
-                firstName,
-                printifyConnectUrl,
-            }),
+            html: orderConfirmationEmailHtml({ firstName, trackingUrl }),
             text: "",
             replyTo: "customer-service@ai-print-shop.com",
-        });
-        console.log({ data, error });
-
-        if (!data || !data.id) {
-            console.error("Missing data");
-            throw new Error("Missing data");
-        }
-
-        return data.id;
-    } catch (error) {
-        console.error({ error });
+        },
+        // Stripe can deliver one payment twice.
+        { idempotencyKey: `order-confirmation-${internalOrderId}` },
+    );
+    if (error || !data?.id) {
+        throw new Error(
+            `Resend rejected the confirmation: ${error?.name ?? "no id returned"}`,
+        );
     }
+    return data.id;
 }

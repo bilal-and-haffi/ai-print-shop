@@ -41,19 +41,6 @@ export async function updateOrderStatus(
     }
 }
 
-export async function getEmailIdFromOrderTable({
-    internalOrderId,
-}: {
-    internalOrderId: number;
-}) {
-    return (
-        await dbClient
-            .select({ emailId: orderTable.emailId })
-            .from(orderTable)
-            .where(eq(orderTable.id, internalOrderId))
-    )[0].emailId;
-}
-
 export async function addEmailIdToOrderTable({
     internalOrderId,
     emailId,
@@ -83,5 +70,15 @@ export async function getOrderById(internalOrderId: number) {
         .select()
         .from(orderTable)
         .where(eq(orderTable.id, internalOrderId));
+    return resp[0];
+}
+
+export async function getOrderByStripeSessionId(
+    stripeSessionId: string,
+): Promise<OrderRow | undefined> {
+    const resp = await dbClient
+        .select()
+        .from(orderTable)
+        .where(eq(orderTable.stripeSessionId, stripeSessionId));
     return resp[0];
 }

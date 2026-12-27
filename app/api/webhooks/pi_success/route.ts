@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { after, NextRequest, NextResponse } from "next/server";
 import Stripe from "stripe";
 import { createPrintifyOrderForExistingProduct } from "@/lib/printify/service";
 import { getTestOrderId } from "@/lib/printify/testOrder";
@@ -9,6 +9,10 @@ import { updatePrintifyProductAndVariantWithSellingPrice } from "@/lib/printify/
 import { convertGBPToUSD } from "@/lib/currency/convertGBPToUSD";
 import { stripeServerClient } from "@/lib/stripe/client";
 import { envServer } from "@/lib/env/server";
+import { sendOrderEmails } from "@/lib/email/sendOrderEmails";
+
+// Leaves time to send the emails after answering Stripe.
+export const maxDuration = 60;
 
 const ALREADY_ORDERED_STATUSES = ["ordered", "shipped", "delivered"];
 
@@ -176,6 +180,16 @@ export async function POST(request: NextRequest) {
                     ? paymentIntent.customer
                     : paymentIntent.customer?.id,
         });
+
+        after(() =>
+            sendOrderEmails({
+                internalOrderId,
+                printifyOrderId: orderResponse.id,
+                stripeSessionId: existingOrder.stripeSessionId,
+                receiptEmail: paymentIntent.receipt_email,
+                firstName,
+            }),
+        );
     } catch (error) {
         console.error({ msg: "Failed to place order", internalOrderId, error });
         // 500 makes Stripe retry later.

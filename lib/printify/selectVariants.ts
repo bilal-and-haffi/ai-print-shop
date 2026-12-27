@@ -32,6 +32,7 @@ const POPULAR_SIZES = [
     "iPhone 15 Pro",
     "iPhone 15 Pro Max",
     "iPhone 14",
+    '8" x 8"', // the square poster on the home page
 ];
 
 const COLOUR_RANK = new Map(

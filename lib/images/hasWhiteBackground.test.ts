@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import sharp from "sharp";
-import { examples } from "@/lib/examples";
+import { examples, productRange } from "@/lib/examples";
 import { hasWhiteEdges } from "./hasWhiteBackground";
 
 const SIZE = 32;
@@ -15,9 +15,13 @@ async function edgesOf(file: string) {
 }
 
 describe("hasWhiteEdges", () => {
-    it.each(examples.map(({ imageSrc }) => imageSrc))(
-        "real Printify photo %s can be blended",
-        async (src) => expect(await edgesOf(src)).toBe(true),
+    it.each([
+        ...examples.map(({ imageSrc }) => imageSrc),
+        ...Object.values(productRange).flatMap(({ photo, us }) =>
+            us ? [photo, us.photo] : [photo],
+        ),
+    ])("real Printify photo %s can be blended", async (src) =>
+        expect(await edgesOf(src)).toBe(true),
     );
 
     it("a photo taken in a room is shown as it is", async () => {

@@ -1,154 +1,118 @@
-"use client";
+import type { Metadata } from "next";
+import { SizeTable } from "@/components/SizeTable";
+import { SUPPORT_EMAIL } from "@/components/SiteFooter";
+import { ContactForm } from "@/components/support/ContactForm";
 
-import { z } from "zod";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm } from "react-hook-form";
-import { Button } from "@/components/ui/button";
-import {
-    Form,
-    FormControl,
-    FormDescription,
-    FormField,
-    FormItem,
-    FormLabel,
-    FormMessage,
-} from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { useToast } from "@/components/ui/use-toast";
-import { Copy } from "lucide-react";
+export const metadata: Metadata = {
+    title: "Help",
+    description:
+        "Answers on delivery, sizing, faulty items and orders, and how to reach us.",
+};
 
-const formSchema = z.object({
-    email: z.string().email().optional().or(z.literal("")),
-    message: z.string().trim().min(1, "Please enter your feedback"),
-});
+const link = "text-foreground underline underline-offset-4";
 
-async function copyToClipboardWithMeta(value: string) {
-    navigator.clipboard.writeText(value);
-}
+const ANSWERS: { id: string; title: string; body: React.ReactNode }[] = [
+    {
+        id: "delivery",
+        title: "Delivery",
+        body: (
+            <p>
+                Delivery is included in the price, and we deliver to the UK and
+                the US. Everything is printed to order, so allow time for
+                printing as well as delivery. The link in your confirmation
+                email shows where your order is.
+            </p>
+        ),
+    },
+    {
+        id: "returns",
+        title: "Faulty items and returns",
+        body: (
+            <p>
+                If your order arrives damaged, faulty or wrong, tell us within
+                30 days for a free reprint or a refund. A photo of the problem
+                helps. Each item is made just for you, so we can&apos;t take it
+                back if you change your mind. This doesn&apos;t affect your
+                legal rights.
+            </p>
+        ),
+    },
+    {
+        id: "sizing",
+        title: "Sizing",
+        body: (
+            <>
+                <p className="mb-3">
+                    T-shirts, hoodies and sweatshirts are unisex. Measure around
+                    the fullest part of your chest.
+                </p>
+                <SizeTable />
+            </>
+        ),
+    },
+    {
+        id: "orders",
+        title: "A problem with an order",
+        body: (
+            <p>
+                Send us a message with the email address you ordered with, or
+                write to{" "}
+                <a className={link} href={`mailto:${SUPPORT_EMAIL}`}>
+                    {SUPPORT_EMAIL}
+                </a>
+                . Telling us what went wrong, with a photo if you can, helps us
+                fix it faster.
+            </p>
+        ),
+    },
+    {
+        id: "designs",
+        title: "What we can't print",
+        body: (
+            <p>
+                We can&apos;t print brands, logos, famous characters or explicit
+                images. If your idea is turned down, try describing it without
+                the name.
+            </p>
+        ),
+    },
+];
 
 export default function SupportPage() {
-    const { toast } = useToast();
-
-    const form = useForm<z.infer<typeof formSchema>>({
-        resolver: zodResolver(formSchema),
-        defaultValues: {
-            email: "",
-            message: "",
-        },
-    });
-
-    async function onSubmit(values: z.infer<typeof formSchema>) {
-        const { email, message } = values;
-
-        try {
-            const response = await fetch("/api/feedback", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                    email: email || undefined,
-                    message,
-                }),
-            });
-            if (!response.ok) {
-                const data = await response.json().catch(() => ({}));
-                toast({
-                    title: "Sorry, we couldn't send your feedback",
-                    description:
-                        data.error ??
-                        "Please try again, or email customer-service@ai-print-shop.com.",
-                    variant: "destructive",
-                });
-                return;
-            }
-        } catch (error) {
-            console.error({ error });
-            toast({
-                title: "Sorry, we couldn't send your feedback",
-                description:
-                    "Please try again, or email customer-service@ai-print-shop.com.",
-                variant: "destructive",
-            });
-            return;
-        }
-
-        toast({
-            title: "Feedback sent :)",
-            duration: 1200,
-        });
-
-        form.reset();
-    }
-
     return (
-        <div className="w-full">
-            <Form {...form}>
-                <form
-                    onSubmit={form.handleSubmit(onSubmit)}
-                    className="space-y-4"
-                >
-                    <FormLabel>Please enter your feedback below</FormLabel>
-                    <FormField
-                        control={form.control}
-                        name="email"
-                        render={({ field }) => (
-                            <FormItem>
-                                <FormControl>
-                                    <Input
-                                        placeholder="Email (optional)"
-                                        {...field}
-                                    />
-                                </FormControl>
-                                <FormMessage />
-                            </FormItem>
-                        )}
-                    />
-                    <FormField
-                        control={form.control}
-                        name="message"
-                        render={({ field }) => (
-                            <FormItem>
-                                <FormControl>
-                                    <Textarea
-                                        placeholder="Enter your message here..."
-                                        {...field}
-                                        className="h-72
-                                     resize-none rounded-lg"
-                                    />
-                                </FormControl>
-                                <FormMessage />
-                                <FormDescription>
-                                    We appreciate any feedback you have for us.
-                                </FormDescription>
-                            </FormItem>
-                        )}
-                    />
-                    <Button className="w-full" type="submit">
-                        Submit
-                    </Button>
-
-                    <Button
-                        // asChild
-                        type="button"
-                        className="w-full "
-                        onClick={() => {
-                            copyToClipboardWithMeta(
-                                "customer-service@ai-print-shop.com",
-                            );
-                            toast({
-                                title: "Copied email to clipboard",
-                                duration: 1200,
-                            });
-                        }}
-                        variant={"secondary"}
+        <div className="grid w-full gap-12 text-left lg:grid-cols-[1fr_380px] lg:gap-16">
+            <div>
+                <h1 className="mb-6 text-[32px] font-semibold tracking-[-0.045em] md:text-5xl">
+                    Help
+                </h1>
+                {ANSWERS.map(({ id, title, body }) => (
+                    <section
+                        key={id}
+                        id={id}
+                        aria-labelledby={`${id}-title`}
+                        className="border-t border-line py-6"
                     >
-                        <p className="w-full text-wrap">
-                            customer-service@ai-print-shop.com
-                        </p>
-                        <Copy className="h-4 w-4" />
-                    </Button>
-                </form>
-            </Form>
+                        <h2 id={`${id}-title`} className="mb-2 font-medium">
+                            {title}
+                        </h2>
+                        <div className="max-w-[60ch] text-[15px] leading-relaxed text-muted-foreground">
+                            {body}
+                        </div>
+                    </section>
+                ))}
+            </div>
+            <section
+                aria-labelledby="contact-title"
+                className="h-fit rounded-xl border border-line bg-card p-5 md:p-6 lg:sticky lg:top-24"
+            >
+                <h2
+                    id="contact-title"
+                    className="mb-5 text-lg font-semibold tracking-[-0.02em]"
+                >
+                    Contact us
+                </h2>
+                <ContactForm />
+            </section>
         </div>
     );
 }

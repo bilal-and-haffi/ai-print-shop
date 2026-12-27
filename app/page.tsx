@@ -1,6 +1,9 @@
-import { HomeHeader, HomeHero } from "@/components/HomeHero";
+import { HomeHero } from "@/components/HomeHero";
+import { Promises } from "@/components/Promises";
 import { SiteFooter } from "@/components/SiteFooter";
+import { SiteHeader } from "@/components/SiteHeader";
 import { ExamplesSection } from "@/components/sections/ExamplesSection";
+import { HowItWorks } from "@/components/sections/HowItWorks";
 import { ProductsSection } from "@/components/sections/ProductsSection";
 import { getServerCountry } from "@/lib/country/getServerCountry";
 
@@ -18,13 +21,13 @@ export default async function Home({
 
     return (
         <>
-            <HomeHeader />
+            <SiteHeader />
             <main>
                 <HomeHero country={country} storedPrompt={prompt} />
-                <div className="mx-auto flex max-w-6xl flex-col gap-14 px-4 py-14 md:px-8 md:py-20">
-                    <ExamplesSection country={country} />
-                    <ProductsSection country={country} />
-                </div>
+                <ExamplesSection country={country} />
+                <HowItWorks />
+                <ProductsSection country={country} />
+                <Promises />
             </main>
             <SiteFooter />
         </>

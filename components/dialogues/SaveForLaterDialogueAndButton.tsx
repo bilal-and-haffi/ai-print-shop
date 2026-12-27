@@ -49,7 +49,7 @@ export function SaveForLaterDialogueAndButton({
                 return;
             }
             toast({
-                title: "Email sent :)",
+                title: "Email sent",
                 duration: 1200,
             });
             setEmailValue("");
@@ -71,15 +71,11 @@ export function SaveForLaterDialogueAndButton({
             <DialogTrigger asChild>
                 <button
                     type="button"
-                    aria-label="Save for later"
                     title="Save for later"
                     className={className}
                 >
-                    <Bookmark
-                        aria-hidden
-                        className="h-5 w-5"
-                        strokeWidth={1.75}
-                    />
+                    <Bookmark aria-hidden className="h-4 w-4" />
+                    Save
                 </button>
             </DialogTrigger>
             <DialogContent>

@@ -25,25 +25,30 @@ export default function ErrorPage({
         <PageShell>
             <Card>
                 <CardHeader>
-                    <p>Sorry, something went wrong.</p>
+                    <h1 className="text-xl font-semibold tracking-[-0.03em]">
+                        Something went wrong
+                    </h1>
                 </CardHeader>
                 <CardContent>
-                    <p>Please go back and try again.</p>
-                    <br />
-                    <p>You can tell us what happened below.</p>
-                    <br />
-                    <p> This will help us solve it as soon as possible.</p>
+                    <p className="text-muted-foreground">
+                        Sorry about that. Trying again usually fixes it. If it
+                        keeps happening, tell us and we&apos;ll look into it.
+                    </p>
                 </CardContent>
-                <CardFooter className="flex flex-col gap-4">
+                <CardFooter className="flex flex-col gap-3">
                     <Button className="w-full" onClick={() => reset()}>
                         Try again
                     </Button>
-                    <Button className="w-full" onClick={() => router.back()}>
+                    <Button
+                        variant="outline"
+                        className="w-full"
+                        onClick={() => router.back()}
+                    >
                         Go back
                     </Button>
                     <Link href="/support" className="w-full">
-                        <Button variant={"secondary"} className="w-full">
-                            Tell us what happened
+                        <Button variant="ghost" className="w-full">
+                            Contact us
                         </Button>
                     </Link>
                 </CardFooter>

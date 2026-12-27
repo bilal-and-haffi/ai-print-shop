@@ -57,10 +57,12 @@ Applies to any agent (Claude Code, Antigravity, others). The owner works from a 
 
 ## Design
 
-"Glass": dark only, Manrope, ice-blue main button, few controls on screen at once. Colours live in `app/globals.css` and `tailwind.config.ts`, not inline. Use the `split:` breakpoint for photo left, panel right.
+Black, white and hairlines, in the spirit of vercel.com: dark only, Geist, white main button, small radii, no colour outside photos, few controls on screen at once. Colours live in `app/globals.css` and `tailwind.config.ts`, not inline. Home sections share `.frame` (ruled sides) and `.cells` (hairline grid). Use the `split:` breakpoint for photo left, panel right on the product page. The logo is the Lucide robot (`components/Logo.tsx`): Bilal wants to keep it.
 
 The flow is home, then product: `components/DesignForm.tsx` makes the image and opens the product page. `/create` and `/image/:id` only redirect.
 
+- **Gift ideas** (`lib/examples.ts`): real designs already uploaded to Printify. "From" prices on the home page (`lib/pricing/getFromPrice.ts`) are read from products made with the first one, and are left out until someone has opened that product once in the same environment. After changing that design, open it on every product, in GB and US, on the live site.
+- **Claims:** the shop promises a free reprint or refund for faults within 30 days, and no change-of-mind returns (agreed with Bilal). Don't promise delivery times: Printify allows its printers up to 10 days before posting. Sizes and fabrics in `lib/printify/sizing.ts` come from the maker's specifications.
 - **Photos:** multiplied onto a grey `.studio` background so their white disappears. `lib/images/hasWhiteBackground.ts` reads each photo first, and any photo without white edges shows normally. Nothing between `.studio` and the photo may create a stacking context.
 - **Moved designs:** Printify keeps a photo's URL when the design moves, so `lib/images/photoUrlForPlacement.ts` adds the placement to it.
 - **Frames:** Gemini sometimes puts a white frame around a scene although the prompt says not to. `lib/images/removeFrame.ts` cuts it off.

@@ -62,8 +62,8 @@ export function ProductPhotos({
                     </CarouselItem>
                 ))}
             </CarouselContent>
-            <CarouselPrevious className="left-4 hidden h-11 w-11 border-0 bg-transparent text-[#14181c] hover:bg-black/5 hover:text-[#14181c] split:inline-flex" />
-            <CarouselNext className="right-4 hidden h-11 w-11 border-0 bg-transparent text-[#14181c] hover:bg-black/5 hover:text-[#14181c] split:inline-flex" />
+            <CarouselPrevious className="left-4 hidden h-11 w-11 border-0 bg-transparent text-[#111] hover:bg-black/5 hover:text-[#111] split:inline-flex" />
+            <CarouselNext className="right-4 hidden h-11 w-11 border-0 bg-transparent text-[#111] hover:bg-black/5 hover:text-[#111] split:inline-flex" />
         </Carousel>
     );
 }
@@ -91,7 +91,7 @@ function PhotoBox({
 }
 
 function PhotoMessage({ children }: { children: React.ReactNode }) {
-    return <p className="mx-12 text-sm text-[#14181c]">{children}</p>;
+    return <p className="mx-12 text-sm text-[#111]">{children}</p>;
 }
 
 function ProductPhoto({ src, priority }: { src: string; priority: boolean }) {

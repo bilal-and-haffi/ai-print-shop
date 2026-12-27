@@ -22,7 +22,7 @@ test("shows email address", async ({ page }) => {
 
 test("links every example to its products", async ({ page }) => {
     const links = page.getByRole("link", {
-        name: "Browse products with this",
+        name: "Use this design",
     });
     await expect(links).toHaveCount(examples.length);
 });
@@ -34,7 +34,7 @@ test("an old create link opens home with the prompt and options", async ({
     await page.goto(`/create?country=GB&prompt=${encodeURIComponent(stored)}`);
     await expect(page).toHaveURL(/\/\?country=GB/);
     await expect(page.getByLabel("Your idea")).toHaveValue("a fox & cub");
-    for (const name of ["Transparent", "Anime"]) {
+    for (const name of ["No background", "Anime"]) {
         await expect(page.getByRole("button", { name })).toHaveAttribute(
             "aria-pressed",
             "true",

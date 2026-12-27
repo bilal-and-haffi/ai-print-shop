@@ -25,15 +25,14 @@ const config = {
                 },
             },
             fontFamily: {
-                sans: ["var(--font-manrope)", "Helvetica Neue", "Arial"],
+                sans: ["var(--font-geist)", "Helvetica Neue", "Arial"],
             },
             colors: {
-                glass: {
-                    panel: "var(--glass-panel)",
-                    line: "var(--glass-line)",
-                    "line-strong": "var(--glass-line-strong)",
-                    fill: "var(--glass-fill)",
+                line: {
+                    DEFAULT: "var(--line)",
+                    strong: "var(--line-strong)",
                 },
+                fill: "var(--fill)",
                 border: "hsl(var(--border))",
                 input: "hsl(var(--input))",
                 ring: "hsl(var(--ring))",

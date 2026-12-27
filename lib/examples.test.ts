@@ -14,7 +14,7 @@ describe("productRange", () => {
                 "https://example.com",
             ).searchParams.get("color");
         expect(colour("GB")).toBe("Sand");
-        expect(colour("US")).toBe("Navy");
+        expect(colour("US")).toBe("Black");
         expect(getRangeItem("Sweatshirt", "US").photo).not.toBe(
             getRangeItem("Sweatshirt", "GB").photo,
         );

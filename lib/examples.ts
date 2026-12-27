@@ -90,11 +90,11 @@ export const productRange: Record<
     Sweatshirt: {
         prompt: "Transparent background. A sleeping fox made of autumn leaves and berries, botanical illustration",
         photo: "/products/sweatshirt.webp",
-        printifyImageId: "6b3119f997f97fd0b668e411",
+        printifyImageId: "6b3119f9ed72b527d8429e90",
         options: { color: "Sand" },
         us: {
             photo: "/products/sweatshirt-us.webp",
-            options: { color: "Navy" },
+            options: { color: "Black" },
         },
     },
     Poster: {

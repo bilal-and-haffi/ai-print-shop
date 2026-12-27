@@ -36,8 +36,7 @@ export async function sendEmail({
 
         console.log({
             msg: "sendEmail",
-            emailAddress,
-            body,
+            subject,
         });
 
         const { data, error } = await resend.emails.send({

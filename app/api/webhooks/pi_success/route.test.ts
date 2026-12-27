@@ -1,3 +1,10 @@
+jest.mock("next/server", () => ({
+    ...jest.requireActual("next/server"),
+    after: (task: () => unknown) => task(),
+}));
+jest.mock("@/lib/email/sendOrderEmails", () => ({
+    sendOrderEmails: jest.fn(),
+}));
 jest.mock("@/lib/env/server", () => ({ envServer: {} }));
 jest.mock("@/lib/stripe/client", () => ({
     stripeServerClient: { paymentIntents: { retrieve: jest.fn() } },
@@ -20,6 +27,7 @@ jest.mock("@/db/order", () => ({
 
 import { NextRequest } from "next/server";
 import { getOrderById, updateOrderStatus } from "@/db/order";
+import { sendOrderEmails } from "@/lib/email/sendOrderEmails";
 import { createPrintifyOrderForExistingProduct } from "@/lib/printify/service";
 import { stripeServerClient } from "@/lib/stripe/client";
 import { POST } from "./route";
@@ -80,6 +88,7 @@ describe("payment webhook", () => {
 
         expect(res.status).toBe(200);
         expect(createOrder).not.toHaveBeenCalled();
+        expect(sendOrderEmails).not.toHaveBeenCalled();
         expect(updateOrderStatus).toHaveBeenLastCalledWith(
             expect.objectContaining({
                 status: "ordered",
@@ -96,5 +105,24 @@ describe("payment webhook", () => {
         expect(updateOrderStatus).toHaveBeenLastCalledWith(
             expect.objectContaining({ printifyOrderId: "real_order" }),
         );
+        expect(sendOrderEmails).toHaveBeenCalledWith(
+            expect.objectContaining({
+                internalOrderId: 99,
+                printifyOrderId: "real_order",
+                firstName: "Ada",
+            }),
+        );
+    });
+
+    it("sends nothing when Stripe repeats an order we already placed", async () => {
+        (getOrderById as jest.Mock).mockResolvedValue({
+            id: 99,
+            status: "ordered",
+            printifyOrderId: "real_order",
+        });
+        await pay(true);
+
+        expect(createOrder).not.toHaveBeenCalled();
+        expect(sendOrderEmails).not.toHaveBeenCalled();
     });
 });
